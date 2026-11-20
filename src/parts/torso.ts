@@ -21,7 +21,7 @@ import { WRIST, humerusSolid, radiusSolid, ulnaSolid } from './armBones'
 import { relaxedHand } from './hand'
 import { handBones } from './handBones'
 import { FEMALE_HIPS_X, FEMALE_RIM_X, pelvisBlocks, pelvisSolid } from './pelvis'
-import { SHOULDER, clavicleSolid, lumbarSolids, ribCageSolid, scapulaSolid } from './torsoBones'
+import { SHOULDER, cervicalSolids, clavicleSolid, lumbarSolids, ribCageSolid, scapulaSolid } from './torsoBones'
 
 /*
  * Torso, facing +Z.   +X = the figure's left   +Y = up
@@ -30,7 +30,7 @@ import { SHOULDER, clavicleSolid, lumbarSolids, ribCageSolid, scapulaSolid } fro
  * Frames
  *   pelvis    hip block (never moves)
  *   w@k       waist, turned by k x the bend / lean / twist   (0 = pelvis ... 1 = ribs)
- *   ribs      rib cage (= w@1); neck and head ride along
+ *   ribs      rib cage (= w@1); the neck vertebrae and the head ride along
  *   clavL/R   collarbone, lifted at the breastbone joint as the arm goes up
  *   scapL/R   shoulder blade: hangs off the collarbone's tip and turns its socket upward
  *   shL/shR   shoulder joint: carried by the blade, still square to the ribs
@@ -182,15 +182,15 @@ export const middle: SweepDef[] = [
   // vertebrae below it, each riding its share of the bend (see torsoBones.ts)
   { id: 'ribcage', group: 'bone', kind: 'bone', path: [], solid: ribCageSolid() },
   ...lumbarSolids().map(({ id, solid }): SweepDef => ({ id, group: 'bone', kind: 'bone', path: [], solid })),
+  // the neck vertebrae, finishing the spine up under the skull (see torsoBones.ts)
+  ...cervicalSolids().map(({ id, solid }): SweepDef => ({ id, group: 'bone', kind: 'bone', path: [], solid })),
   {
+    // the head alone - the neck is its vertebrae and muscles now, not a tube
     id: 'head',
     group: 'head',
     kind: 'prop',
     section: 'crate',
     path: [
-      // a strong neck column, leaning forward out of the rib cage
-      P('ribs', 0, 4.95, -0.2, 0.4, 0.38, { n: FRONT }),
-      P('ribs', 0, 5.65, -0.06, 0.35, 0.35, { n: FRONT }),
       P('ribs', 0, 6.0, 0.12, 0.42, 0.5, { n: FRONT }),
       P('ribs', 0, 6.55, 0.16, 0.57, 0.7, { n: FRONT }),
       P('ribs', 0, 7.2, 0.1, 0.6, 0.74, { n: FRONT }),
@@ -474,8 +474,6 @@ function feminize(def: SweepDef): SweepDef {
         alt: pt.alt?.p ? { ...pt.alt, p: squeeze(pt.alt.p) } : pt.alt,
       }
       if (soft) return resize(moved, Math.min(kx, 0.93), def.group === 'pecs' ? 0.55 : 0.72)
-      // a slimmer, longer-looking neck
-      if (def.id === 'head' && pt.p[1] < 5.9) return resize(moved, 0.8, 0.86)
       if (def.id === 'head') return resize(moved, kx, kz)
       if (def.id === 'spine') return resize(moved, 0.9, 0.9)
       if (def.id === 'arm') return resize(moved, 0.8, 0.8)

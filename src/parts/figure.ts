@@ -11,7 +11,7 @@ import { HIP_X, legRig } from './leg'
 import { ANKLE, BALL, FEMUR, KNEE, PATELLA_TURN, patellaFrame } from './legBones'
 import { pelvisBlocks } from './pelvis'
 import { ARM_MUSCLES, LIFT_MAX, WAIST, leftBody, makeShoulder, middle, torsoGroups } from './torso'
-import { SHOULDER } from './torsoBones'
+import { SHOULDER, cervicalSolids } from './torsoBones'
 
 /*
  * The whole male figure, put together from the other models so it can strike a pose:
@@ -81,7 +81,14 @@ function onNeck(def: SweepDef, at: (number | null)[]): SweepDef {
 }
 
 // ── torso: the head and the neck straps ride the neck ──
-const torsoMiddle = middle.map((d) => (d.id === 'head' ? onNeck(d, [null, 0.45, 0.8, 1, 1, 1, 1]) : d))
+/** How much of the head's turn a neck vertebra at height y takes: none at the chest, all of it under the skull. */
+const neckShare = (y: number) => Math.round(Math.min(1, Math.max(0.05, (y - NECK[1]) / 1.5)) * 100) / 100
+const cervicalIds = new Set(cervicalSolids().map((c) => c.id))
+const torsoMiddle = [
+  ...middle.filter((d) => !cervicalIds.has(d.id)).map((d) => (d.id === 'head' ? onNeck(d, [1, 1, 1, 1, 1]) : d)),
+  // the neck vertebrae share the head's turn, a little more at each one up
+  ...cervicalSolids((y) => `neck@${neckShare(y)}`).map(({ id, solid }): SweepDef => ({ id, group: 'bone', kind: 'bone', path: [], solid })),
+]
 const torsoLeft = leftBody.map((d) => {
   const moved = onto(d, (f) => f, leftDrive)
   if (d.id === 'scm') return onNeck(moved, [null, 0.4, 1])
