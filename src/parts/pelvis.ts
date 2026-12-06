@@ -315,9 +315,15 @@ function sacrum(): Shape {
   ])
 }
 
-/**
- * The female pelvis is wider low down and a little narrower at the crest:
- * widen or narrow x by height, from `baseX` under the socket to `rimX` at the crest.
+/*
+ * The female pelvis, against the male one (scaled to the same height):
+ *  - wider all over, and most of all low down: the hip sockets sit further apart and the
+ *    big knobs of the thigh bones with them, so the hips are widest at the top of the thigh;
+ *  - lower and shallower: the blades flare out more and do not reach as high, which
+ *    leaves a longer waist between the crest and the ribs;
+ *  - (the wider pubic arch and rounder inlet come along with the extra width underneath).
+ * `widthAt` widens x by height, from `baseX` under the socket to `rimX` at the crest;
+ * `topY` squashes everything above the socket.
  */
 function widthAt(y: number, rimX: number, baseX: number): number {
   const t = Math.min(1, Math.max(0, (y + 0.1) / 1.6))
@@ -325,28 +331,34 @@ function widthAt(y: number, rimX: number, baseX: number): number {
 }
 
 /** Move a landmark into a re-proportioned pelvis (see `pelvisSolid`). */
-export function pelvisPoint(p: Vec3, rimX = 1, baseX = 1): Vec3 {
-  return [p[0] * widthAt(p[1], rimX, baseX), p[1], p[2]]
+export function pelvisPoint(p: Vec3, rimX = 1, baseX = 1, topY = 1): Vec3 {
+  return [p[0] * widthAt(p[1], rimX, baseX), p[1] > 0 ? p[1] * topY : p[1], p[2]]
 }
 
-function pelvisField(rimX: number, baseX: number): Field {
+function pelvisField(rimX: number, baseX: number, topY: number): Field {
   const whole = fuse(0.08, [mirrored(hipBone()), sacrum()])
-  if (rimX === 1 && baseX === 1) return whole.f
+  if (rimX === 1 && baseX === 1 && topY === 1) return whole.f
   return (x, y, z) => {
-    const k = widthAt(y, rimX, baseX)
-    return whole.f(x / k, y, z) * Math.min(1, k)
+    const ky = y > 0 ? topY : 1
+    const yy = y / ky
+    const k = widthAt(yy, rimX, baseX)
+    return whole.f(x / k, yy, z) * Math.min(1, k, ky)
   }
 }
 
-/** The female pelvis: a little narrower at the crest, wider underneath (see `pelvisSolid`). */
-export const FEMALE_RIM_X = 0.93
-export const FEMALE_HIPS_X = 1.07
+/** The female pelvis: a touch wider at the crest, much wider underneath, and lower (see `pelvisSolid`). */
+export const FEMALE_RIM_X = 1.03
+export const FEMALE_HIPS_X = 1.12
+export const FEMALE_TOP_Y = 0.93
 
-/** The pelvis as one sculpted solid. `rimX` / `baseX` re-proportion it (the female pelvis). */
-export function pelvisSolid(rimX = 1, baseX = 1, dx = 0): SolidDef {
+/** A pelvis landmark (male, pelvis space) moved onto the female pelvis. */
+export const femalePelvisPoint = (p: Vec3): Vec3 => pelvisPoint(p, FEMALE_RIM_X, FEMALE_HIPS_X, FEMALE_TOP_Y)
+
+/** The pelvis as one sculpted solid. `rimX` / `baseX` / `topY` re-proportion it (the female pelvis). */
+export function pelvisSolid(rimX = 1, baseX = 1, dx = 0, topY = 1): SolidDef {
   const w = 1.6 * Math.max(rimX, baseX, 1)
-  const mesh = sculpted(`pelvis/${rimX}/${baseX}`, {
-    field: () => pelvisField(rimX, baseX),
+  const mesh = sculpted(`pelvis/${rimX}/${baseX}/${topY}`, {
+    field: () => pelvisField(rimX, baseX, topY),
     lo: [-w, -0.9, -1.15],
     hi: [w, 1.72, 0.72],
     step: 0.024,
@@ -354,6 +366,9 @@ export function pelvisSolid(rimX = 1, baseX = 1, dx = 0): SolidDef {
   })
   return { frame: 'pelvis', mesh, offset: [dx, 0, 0] }
 }
+
+/** The female pelvis solid, slid by `dx` (for rigs whose origin is not between the hips). */
+export const femalePelvisSolid = (dx = 0): SolidDef => pelvisSolid(FEMALE_RIM_X, FEMALE_HIPS_X, dx, FEMALE_TOP_Y)
 
 export function pelvisBlocks(dx = 0): SweepDef[] {
   return [{ id: 'pelvis', group: 'bone', kind: 'bone', path: [], solid: pelvisSolid(1, 1, dx) }]

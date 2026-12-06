@@ -4,17 +4,19 @@ import { mirrorSolid } from '../engine/solid'
 import type { FrameGetter, GroupDef, LessonDef, PathPoint, Pose, RigDef, SweepDef, Vec3 } from '../engine/types'
 import { CARRY, ELBOW_Y, RADIUS_HEAD, TWIST_AXIS, armRig } from './arm'
 import { WRIST, radiusSolid, ulnaSolid } from './armBones'
+import { slim } from './body'
+import { CARRY_FEMALE, HAND_K, LEG_K, LUMBAR, PELVIC_TILT, Q_EXTRA, RIBS_X, RIBS_Z } from './female'
 import { footRig } from './foot'
 import { handRig } from './hand'
 import { handBones } from './handBones'
-import { HIP_X, legRig } from './leg'
+import { HIP_X, HIP_X_F, legRig, legRigFemale } from './leg'
 import { ANKLE, BALL, FEMUR, KNEE, PATELLA_TURN, patellaFrame } from './legBones'
 import { pelvisBlocks } from './pelvis'
-import { ARM_MUSCLES, LIFT_MAX, WAIST, leftBody, makeShoulder, middle, torsoGroups } from './torso'
+import { ARM_MUSCLES, LIFT_MAX, breast, breastGroup, feminize, leftBody, makeShoulder, middle, torsoGroups, waistFrame } from './torso'
 import { SHOULDER } from './torsoBones'
 
 /*
- * The whole male figure, put together from the other models so it can strike a pose:
+ * The whole figure (male, or female - see female.ts), put together from the other models so it can strike a pose:
  * the torso (with its head, shoulder girdle and upper arms), the arm's elbow and
  * forearm, the hands, both legs with the glutes, and the feet. Every block is the same
  * one the single-part lessons use; only the frames they ride on are new.
@@ -80,62 +82,6 @@ function onNeck(def: SweepDef, at: (number | null)[]): SweepDef {
   }
 }
 
-// ── torso: the head and the neck straps ride the neck ──
-const torsoMiddle = middle.map((d) => (d.id === 'head' ? onNeck(d, [null, 0.45, 0.8, 1, 1, 1, 1]) : d))
-const torsoLeft = leftBody.map((d) => {
-  const moved = onto(d, (f) => f, leftDrive)
-  if (d.id === 'scm') return onNeck(moved, [null, 0.4, 1])
-  if (d.id === 'trap-upper') return onNeck(moved, [0.9, 0.2])
-  return moved
-})
-
-// ── the arm below the shoulder: the arm lesson's muscles, with a working elbow ──
-const ARM_FRAMES: Record<string, string> = { hum: 'armL', fa: 'foreL', rad: 'radL', hand: 'handL' }
-const armMuscles = armRig.sweeps
-  .filter((d) => ARM_MUSCLES.has(d.id))
-  .map((d) => {
-    // the biceps starts on the shoulder blade, written in the arm lesson's shoulder space
-    const shifted: SweepDef = {
-      ...d,
-      path: d.path.map((pt): PathPoint =>
-        pt.f === 'sh' ? { ...pt, f: 'scapL', p: [pt.p[0] + SHOULDER[0], pt.p[1] + SHOULDER[1], pt.p[2] + SHOULDER[2]] } : pt,
-      ),
-    }
-    return onto(shifted, (f) => ARM_FRAMES[f] ?? f, leftDrive)
-  })
-const handFrame = (f: string) => (f === 'palm' ? 'handL' : `handL/${f}`)
-const armLeft: SweepDef[] = [
-  { id: 'ulna', group: 'bone', kind: 'bone', path: [], solid: ulnaSolid('foreL') },
-  { id: 'radius', group: 'bone', kind: 'bone', path: [], solid: radiusSolid('radL') },
-  ...handBones().map((d) => onto(d, handFrame)),
-  ...armMuscles,
-  // the hand's own pads and tendons
-  ...handRig.sweeps
-    .filter((d) => d.kind !== 'bone')
-    .map((d) => onto({ ...d, group: d.group === 'tendons' ? 'finger-tendons' : d.group }, handFrame, undefined, `hand-${d.id}`)),
-]
-
-// ── the leg: everything but its copy of the pelvis, plus the foot lesson's pads ──
-const LEG_FRAMES: Record<string, string> = {
-  pelvis: 'hipL',
-  femur: 'femurL',
-  thigh: 'thighL',
-  knee: 'kneeL',
-  tibia: 'tibiaL',
-  patella: 'patellaL',
-  foot: 'footL',
-  toes: 'toesL',
-  shin: 'ankleL',
-}
-const pelvisIds = new Set(pelvisBlocks().map((d) => d.id))
-const legLeft: SweepDef[] = [
-  ...legRig.sweeps.filter((d) => !pelvisIds.has(d.id)).map((d) => onto(d, (f) => LEG_FRAMES[f] ?? f)),
-  // the leg already has the Achilles tendon
-  ...footRig.sweeps
-    .filter((d) => d.kind !== 'bone' && d.id !== 'achilles')
-    .map((d) => onto({ ...d, group: d.group === 'tendons' ? 'toe-tendons' : d.group }, (f) => LEG_FRAMES[f] ?? f, undefined, `foot-${d.id}`)),
-]
-
 const toRight = (f: string) => f.replace(/^([a-zA-Z]+)L(?=$|@|\/)/, '$1R')
 const rightDrive = (d: string) => d.replace(/L$/, 'R')
 
@@ -154,9 +100,75 @@ function mirror(def: SweepDef): SweepDef {
   }
 }
 
-const left = [...torsoLeft, ...armLeft, ...legLeft]
-// labels read the left copy first, so list it first within each group
-const sweeps: SweepDef[] = [...torsoMiddle, ...left, ...left.map(mirror)]
+const ARM_FRAMES: Record<string, string> = { hum: 'armL', fa: 'foreL', rad: 'radL', hand: 'handL' }
+const handFrame = (f: string) => (f === 'palm' ? 'handL' : `handL/${f}`)
+const LEG_FRAMES: Record<string, string> = {
+  pelvis: 'hipL',
+  femur: 'femurL',
+  thigh: 'thighL',
+  knee: 'kneeL',
+  tibia: 'tibiaL',
+  patella: 'patellaL',
+  foot: 'footL',
+  toes: 'toesL',
+  shin: 'ankleL',
+}
+const pelvisIds = new Set(pelvisBlocks().map((d) => d.id))
+
+/** Every block of one body, both sides. */
+function buildSweeps(female: boolean): SweepDef[] {
+  const shape = female ? feminize : (d: SweepDef) => d
+  const arm = female ? slim(armRig, 0.84) : armRig
+  const hand = female ? slim(handRig, 0.9, 0.9) : handRig
+  const leg = female ? legRigFemale : legRig
+  const foot = female ? slim(footRig, 0.92, 0.92) : footRig
+
+  // ── torso: the head and the neck straps ride the neck ──
+  const torsoMiddle = middle.map(shape).map((d) => (d.id === 'head' ? onNeck(d, [null, 0.45, 0.8, 1, 1, 1, 1]) : d))
+  const torsoLeft = [...leftBody.map(shape), ...(female ? [breast] : [])].map((d) => {
+    const moved = onto(d, (f) => f, leftDrive)
+    if (d.id === 'scm') return onNeck(moved, [null, 0.4, 1])
+    if (d.id === 'trap-upper') return onNeck(moved, [0.9, 0.2])
+    return moved
+  })
+
+  // ── the arm below the shoulder: the arm lesson's muscles, with a working elbow ──
+  const armMuscles = arm.sweeps
+    .filter((d) => ARM_MUSCLES.has(d.id))
+    .map((d) => {
+      // the biceps starts on the shoulder blade, written in the arm lesson's shoulder space
+      const shifted: SweepDef = {
+        ...d,
+        path: d.path.map((pt): PathPoint =>
+          pt.f === 'sh' ? { ...pt, f: 'scapL', p: [pt.p[0] + SHOULDER[0], pt.p[1] + SHOULDER[1], pt.p[2] + SHOULDER[2]] } : pt,
+        ),
+      }
+      return onto(shifted, (f) => ARM_FRAMES[f] ?? f, leftDrive)
+    })
+  const armLeft: SweepDef[] = [
+    { id: 'ulna', group: 'bone', kind: 'bone', path: [], solid: ulnaSolid('foreL') },
+    { id: 'radius', group: 'bone', kind: 'bone', path: [], solid: radiusSolid('radL') },
+    ...handBones().map((d) => onto(d, handFrame)),
+    ...armMuscles,
+    // the hand's own pads and tendons
+    ...hand.sweeps
+      .filter((d) => d.kind !== 'bone')
+      .map((d) => onto({ ...d, group: d.group === 'tendons' ? 'finger-tendons' : d.group }, handFrame, undefined, `hand-${d.id}`)),
+  ]
+
+  // ── the leg: everything but its copy of the pelvis, plus the foot lesson's pads ──
+  const legLeft: SweepDef[] = [
+    ...leg.sweeps.filter((d) => !pelvisIds.has(d.id)).map((d) => onto(d, (f) => LEG_FRAMES[f] ?? f)),
+    // the leg already has the Achilles tendon
+    ...foot.sweeps
+      .filter((d) => d.kind !== 'bone' && d.id !== 'achilles')
+      .map((d) => onto({ ...d, group: d.group === 'tendons' ? 'toe-tendons' : d.group }, (f) => LEG_FRAMES[f] ?? f, undefined, `foot-${d.id}`)),
+  ]
+
+  const left = [...torsoLeft, ...armLeft, ...legLeft]
+  // labels read the left copy first, so list it first within each group
+  return [...torsoMiddle, ...left, ...left.map(mirror)]
+}
 
 /* ───────────────────────── groups ───────────────────────── */
 
@@ -168,7 +180,7 @@ const groups: GroupDef[] = [
     .map((g) => (g.id === 'tendons' ? { ...g, id: 'toe-tendons' } : g)),
   ...handRig.groups.map((g) => (g.id === 'tendons' ? { ...g, id: 'finger-tendons' } : g)),
 ]
-const MUSCLE_GROUPS = groups.map((g) => g.id)
+const MUSCLE_GROUPS = [breastGroup.id, ...groups.map((g) => g.id)]
 
 /* ───────────────────────── controls ───────────────────────── */
 
@@ -354,21 +366,50 @@ export const POSES: FigurePose[] = [
 
 /* ───────────────────────── the skeleton ───────────────────────── */
 
-const shoulderAt = makeShoulder(1, 1)
+/** The body-specific measures of the skeleton (see female.ts). */
+interface Build {
+  female: boolean
+  shoulderAt: ReturnType<typeof makeShoulder>
+  hipX: number
+  /** Extra slant of the thigh in to the knee (radians), undone at the knee. */
+  q: number
+  /** The leg's size against the trunk. */
+  legK: number
+  lumbar: number
+  carry: number
+  handK: number
+}
+
+const MALE: Build = { female: false, shoulderAt: makeShoulder(1, 1), hipX: HIP_X, q: 0, legK: 1, lumbar: 0, carry: CARRY, handK: 1 }
+const FEMALE: Build = {
+  female: true,
+  shoulderAt: makeShoulder(RIBS_X, RIBS_Z),
+  hipX: HIP_X_F,
+  q: Q_EXTRA * DEG,
+  legK: LEG_K,
+  lumbar: LUMBAR,
+  carry: CARRY_FEMALE,
+  handK: HAND_K,
+}
 
 /** Quarter-turn helpers. */
 const q = (axis: Vector3, deg: number) => new Quaternion().setFromAxisAngle(axis, deg * DEG)
 const turnBy = (rot: Quaternion, k: number) => new Matrix4().makeRotationFromQuaternion(new Quaternion().slerp(rot, k))
 const flipIf = (side: Side, m: Matrix4) => (side === 'L' ? m : mul(FLIP, m, FLIP))
+const scale = (k: number) => new Matrix4().makeScale(k, k, k)
 
 /** The left-hand frames of one leg, in hip-block space, for that side's values. */
-function legChain(pose: Pose, s: Side) {
+function legChain(pose: Pose, s: Side, b: Build) {
   const head = FEMUR.head
-  const hipRot = q(X, -pose[`hip${s}`]).multiply(q(Z, pose[`spread${s}`])).multiply(q(Y, pose[`turn${s}`]))
-  const hip = translate(HIP_X, 0, 0)
-  const thigh = (k: number) => mul(hip, translate(...head), turnBy(hipRot, k), translate(-head[0], -head[1], -head[2]))
+  const hipRot = q(X, -pose[`hip${s}`])
+    .multiply(new Quaternion().setFromAxisAngle(Z, pose[`spread${s}`] * DEG - b.q))
+    .multiply(q(Y, pose[`turn${s}`]))
+  const hip = translate(b.hipX, 0, 0)
+  // the whole leg is sized about the hip joint, a little more with each step down the thigh
+  const thigh = (k: number) =>
+    mul(hip, translate(...head), turnBy(hipRot, k), scale(1 + (b.legK - 1) * k), translate(-head[0], -head[1], -head[2]))
   const femur = thigh(1)
-  const knee = (k: number) => mul(femur, translate(...KNEE), rotX(pose[`knee${s}`] * DEG * k))
+  const knee = (k: number) => mul(femur, translate(...KNEE), rotZ(b.q * k), rotX(pose[`knee${s}`] * DEG * k))
   const tibia = knee(1)
   const ankle = mul(tibia, translate(...ANKLE))
   const foot = mul(ankle, rotX(pose[`ankle${s}`] * DEG))
@@ -386,10 +427,10 @@ const SOLE: Vec3[] = [
 const TOE_TIP: Vec3 = [-0.25, -0.12, 0.5]
 
 /** The lowest point of either foot, for a hip block placed by `root`. */
-function lowest(pose: Pose, root: Matrix4): number {
+function lowest(pose: Pose, root: Matrix4, b: Build): number {
   let low = Infinity
   for (const s of ['L', 'R'] as Side[]) {
-    const c = legChain(pose, s)
+    const c = legChain(pose, s, b)
     const at = (m: Matrix4, p: Vec3) => new Vector3(...p).applyMatrix4(mul(root, flipIf(s, m))).y
     for (const p of SOLE) low = Math.min(low, at(c.foot, p))
     low = Math.min(low, at(c.toes, TOE_TIP))
@@ -399,8 +440,18 @@ function lowest(pose: Pose, root: Matrix4): number {
 
 const hipBlock = (pose: Pose) => mul(rotY(pose.hipTurn * DEG), rotX(pose.hipTip * DEG), rotZ(pose.hipTilt * DEG))
 
-/** The height of the floor: where the feet are when the figure stands. */
-const FLOOR = lowest(STAND, hipBlock(STAND))
+/** The height of the floor: where the male feet are when he stands. Both bodies stand on it. */
+const FLOOR = lowest(STAND, hipBlock(STAND), MALE)
+
+/*
+ * The female pelvis rests tipped a little further forward. The waist bends back by the
+ * same amount, so the rib cage stays upright and the small of the back curves more, and
+ * the hips swing the legs forward by it, so they still hang straight.
+ */
+function restTilt(pose: Pose): Pose {
+  const t = PELVIC_TILT
+  return { ...pose, hipTip: pose.hipTip + t, bend: pose.bend - t, hipL: pose.hipL + t, hipR: pose.hipR + t }
+}
 
 /** The hand's finger frames for a fist of 0..100. */
 function handPose(fist: number) {
@@ -408,24 +459,25 @@ function handPose(fist: number) {
   return handRig.frames({ curl: 14 + 76 * t, spread: 6 * (1 - t), thumb: 15 + 85 * t })
 }
 
-function frames(pose: Pose): FrameGetter {
+function frames(given: Pose, b: Build): FrameGetter {
+  const pose = b.female ? restTilt(given) : given
   // the hip block, lifted so the lower foot stands on the floor
   const tilt = hipBlock(pose)
-  const root = mul(translate(0, FLOOR - lowest(pose, tilt), 0), tilt)
+  const root = mul(translate(0, FLOOR - lowest(pose, tilt, b), 0), tilt)
 
-  const legs = { L: legChain(pose, 'L'), R: legChain(pose, 'R') }
+  const legs = { L: legChain(pose, 'L', b), R: legChain(pose, 'R', b) }
   const hands = { L: handPose(pose.fistL), R: handPose(pose.fistR) }
   const shoulder = (s: Side) => {
     const turn = q(new Vector3(-Math.sin(pose[`fwd${s}`] * DEG), 0, Math.cos(pose[`fwd${s}`] * DEG)), pose[`raise${s}`]).multiply(
       q(Y, pose[`roll${s}`]),
     )
-    return shoulderAt(pose[`raise${s}`], turn)
+    return b.shoulderAt(pose[`raise${s}`], turn)
   }
   const shoulders = { L: shoulder('L'), R: shoulder('R') }
   const headTurn = q(Y, pose.headTurn).multiply(q(X, pose.headNod)).multiply(q(Z, -pose.headTilt))
 
   const fore = (s: Side, k: number) => {
-    const m = mul(translate(0, ELBOW_Y, 0), rotX(-pose[`elbow${s}`] * DEG), rotZ(CARRY))
+    const m = mul(translate(0, ELBOW_Y, 0), rotX(-pose[`elbow${s}`] * DEG), rotZ(b.carry))
     if (k > 0) m.multiply(rotAbout(RADIUS_HEAD, TWIST_AXIS, pose[`twist${s}`] * DEG * k))
     return m
   }
@@ -436,14 +488,7 @@ function frames(pose: Pose): FrameGetter {
         return root
       case 'w':
         if (k === 0) return root
-        return mul(
-          root,
-          translate(...WAIST),
-          rotX(pose.bend * DEG * k),
-          rotZ(-pose.lean * DEG * k),
-          rotY(pose.twist * DEG * k),
-          translate(-WAIST[0], -WAIST[1], -WAIST[2]),
-        )
+        return mul(root, waistFrame(pose, k, b.lumbar))
       case 'ribs':
         return get('w@1')
       case 'neck':
@@ -468,7 +513,7 @@ function frames(pose: Pose): FrameGetter {
       case 'rad':
         return get(`fore${s}@1`)
       case 'hand': {
-        const hand = mul(get(`rad${s}`), fix(translate(...WRIST)))
+        const hand = mul(get(`rad${s}`), fix(translate(...WRIST)), scale(b.handK))
         return bone ? mul(hand, fix(hands[s](bone))) : hand
       }
       // ── leg ──
@@ -491,22 +536,27 @@ function frames(pose: Pose): FrameGetter {
   })
 }
 
-export const figureRig: RigDef = {
-  id: 'figure',
-  controls: CONTROLS.map(([id, label, min, max, def, lo, hi]) => ({ id, label, min, max, def, lo, hi, hidden: !SHOWN.has(id) })),
-  // the poses are picked in the side panel, each a lesson of its own
-  presets: [],
-  groups,
-  sweeps,
-  drives: (pose) => ({
-    bend: pose.bend / 40,
-    armsL: pose.raiseL / LIFT_MAX,
-    armsR: pose.raiseR / LIFT_MAX,
-    elbowL: pose.elbowL / 145,
-    elbowR: pose.elbowR / 145,
-  }),
-  frames,
+function buildRig(b: Build): RigDef {
+  return {
+    id: 'figure',
+    controls: CONTROLS.map(([id, label, min, max, def, lo, hi]) => ({ id, label, min, max, def, lo, hi, hidden: !SHOWN.has(id) })),
+    // the poses are picked in the side panel, each a lesson of its own
+    presets: [],
+    groups: b.female ? [breastGroup, ...groups] : groups,
+    sweeps: buildSweeps(b.female),
+    drives: (pose) => ({
+      bend: pose.bend / 40,
+      armsL: pose.raiseL / LIFT_MAX,
+      armsR: pose.raiseR / LIFT_MAX,
+      elbowL: pose.elbowL / 145,
+      elbowR: pose.elbowR / 145,
+    }),
+    frames: (pose) => frames(pose, b),
+  }
 }
+
+export const figureRig = buildRig(MALE)
+export const figureRigFemale = buildRig(FEMALE)
 
 /* ───────────────────────── lessons ───────────────────────── */
 

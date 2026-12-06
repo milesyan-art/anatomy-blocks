@@ -1,11 +1,12 @@
 import type { LessonDef, Pose, RigDef } from '../engine/types'
-import { ARM_MID_X, armLessons, armRig } from './arm'
+import { ARM_MID_X, armFrames, armLessons, armRig } from './arm'
 import { slim } from './body'
 import type { Body } from './body'
-import { figureLessons, figureRig } from './figure'
+import { CARRY_FEMALE } from './female'
+import { figureLessons, figureRig, figureRigFemale } from './figure'
 import { footLessons, footRig } from './foot'
 import { handLessons, handRig } from './hand'
-import { legLessons, legRig } from './leg'
+import { legLessons, legRig, legRigFemale } from './leg'
 import { RIBS_X, torsoLessons, torsoRig, torsoRigFemale } from './torso'
 
 export type { Body } from './body'
@@ -20,14 +21,14 @@ const RIGS: Record<Body, Record<string, RigDef>> = {
     figure: figureRig,
   },
   female: {
-    // narrower shoulders, so the midline is closer
-    arm: { ...slim(armRig, 0.84), midX: ARM_MID_X * RIBS_X },
+    // narrower shoulders, so the midline is closer; a wider carrying angle at the elbow
+    arm: { ...slim(armRig, 0.84), midX: ARM_MID_X * RIBS_X, frames: armFrames(CARRY_FEMALE) },
     hand: slim(handRig, 0.9, 0.9),
-    leg: slim(legRig, 0.9),
+    // on the wider, lower pelvis, with the thigh slanting in more (Q angle)
+    leg: legRigFemale,
     foot: slim(footRig, 0.92, 0.92),
     torso: torsoRigFemale,
-    // the posed figure is built on the male skeleton only, for now
-    figure: figureRig,
+    figure: figureRigFemale,
   },
 }
 

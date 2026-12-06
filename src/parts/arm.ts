@@ -198,6 +198,29 @@ const sweeps: SweepDef[] = [
 /** The body's midline: the shoulder joints sit this far either side of it (matches the torso). */
 export const ARM_MID_X = -1.85
 
+/** The arm's frames, for a carrying angle (the forearm's outward swing at the elbow). */
+export function armFrames(carry: number): RigDef['frames'] {
+  return (pose) =>
+    makeFrames((name, k, get) => {
+      switch (name) {
+        case 'fa': {
+          const m = mul(translate(0, ELBOW_Y, 0), rotX(-pose.elbow * DEG), rotZ(carry))
+          if (k > 0) m.multiply(rotAbout(RADIUS_HEAD, TWIST_AXIS, pose.twist * DEG * k))
+          return m
+        }
+        case 'rad':
+          return get('fa@1')
+        case 'hand':
+          return mul(get('fa@1'), translate(0.04, -2.58, 0))
+        case 'palm':
+          return get('hand')
+        default:
+          // the finger and thumb bones, in the hand rig's relaxed pose
+          return name === 'sh' || name === 'hum' ? IDENTITY : mul(get('hand'), relaxedHand(name))
+      }
+    })
+}
+
 export const armRig: RigDef = {
   id: 'arm',
   midX: ARM_MID_X,
@@ -278,25 +301,7 @@ export const armRig: RigDef = {
   ],
   sweeps,
   drives: (pose) => ({ elbow: pose.elbow / 145, twist: pose.twist / 160 }),
-  frames: (pose) =>
-    makeFrames((name, k, get) => {
-      switch (name) {
-        case 'fa': {
-          const m = mul(translate(0, ELBOW_Y, 0), rotX(-pose.elbow * DEG), rotZ(CARRY))
-          if (k > 0) m.multiply(rotAbout(RADIUS_HEAD, TWIST_AXIS, pose.twist * DEG * k))
-          return m
-        }
-        case 'rad':
-          return get('fa@1')
-        case 'hand':
-          return mul(get('fa@1'), translate(0.04, -2.58, 0))
-        case 'palm':
-          return get('hand')
-        default:
-          // the finger and thumb bones, in the hand rig's relaxed pose
-          return name === 'sh' || name === 'hum' ? IDENTITY : mul(get('hand'), relaxedHand(name))
-      }
-    }),
+  frames: armFrames(CARRY),
 }
 
 const LIMB_SIDES: LessonDef['sides'] = ['Front', 'Outside', 'Back', 'Inside']

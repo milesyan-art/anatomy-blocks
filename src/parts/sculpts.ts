@@ -1,6 +1,6 @@
 import { footBones, legBones } from './legBones'
 import { handBones } from './handBones'
-import { FEMALE_HIPS_X, FEMALE_RIM_X, pelvisBlocks, pelvisSolid } from './pelvis'
+import { femalePelvisSolid, pelvisBlocks } from './pelvis'
 import './armBones'
 import './torsoBones'
 
@@ -12,7 +12,7 @@ import './torsoBones'
  */
 export function registerSculpts() {
   pelvisBlocks()
-  pelvisSolid(FEMALE_RIM_X, FEMALE_HIPS_X)
+  femalePelvisSolid()
   legBones()
   footBones()
   handBones()

@@ -13,14 +13,15 @@ import {
   rotZ,
   translate,
 } from '../engine/frames'
-import type { GroupDef, LessonDef, PathPoint, RigDef, SkinDef, SkinPoint, SweepDef, Vec3 } from '../engine/types'
+import type { GroupDef, LessonDef, PathPoint, Pose, RigDef, SkinDef, SkinPoint, SweepDef, Vec3 } from '../engine/types'
 import { mirrorSolid } from '../engine/solid'
 import { resize } from './body'
 import { CARRY, ELBOW_Y, armRig } from './arm'
 import { WRIST, humerusSolid, radiusSolid, ulnaSolid } from './armBones'
 import { relaxedHand } from './hand'
 import { handBones } from './handBones'
-import { FEMALE_HIPS_X, FEMALE_RIM_X, pelvisBlocks, pelvisSolid } from './pelvis'
+import { CARRY_FEMALE, HEAD_K, LUMBAR, RIBS_X, RIBS_Z, WAIST_X, toFemalePelvis } from './female'
+import { FEMALE_TOP_Y, femalePelvisSolid, pelvisBlocks } from './pelvis'
 import { SHOULDER, clavicleSolid, lumbarSolids, ribCageSolid, scapulaSolid } from './torsoBones'
 
 /*
@@ -107,17 +108,23 @@ const TRUNK: Trunk = [
   [0.0, 1.1, 0.68, -0.95, -0.1, 0.04],
 ]
 
+/*
+ * The female trunk: narrower ribs, a narrower and longer waist (the waist frames stretch
+ * it, see `waistFrame`), and below the crest the outline of the wider, lower female
+ * pelvis. The flank pad is thinner and does not roll over the crest the way the male
+ * obliques do - the width there is bone and the fat over the hips.
+ */
 const TRUNK_FEMALE: Trunk = [
   [3.45, 1.26, 1.0, -0.95, -0.02, 0.05],
   [2.85, 1.23, 1.0, -0.95, -0.04, 0.06],
   [2.45, 1.12, 0.97, -0.94, -0.06, 0.08],
-  [2.15, 1.04, 0.94, -0.93, -0.08, 0.1],
-  [1.85, 1.1, 0.92, -0.94, -0.1, 0.1],
-  [1.5, 1.33, 0.9, -0.96, -0.12, 0.07],
-  [1.26, 1.3, 0.89, -0.96, -0.1, 0.07],
-  [0.81, 1.28, 0.88, -0.95, -0.1, 0.06],
-  [0.38, 1.24, 0.8, -0.95, -0.1, 0.045],
-  [0.0, 1.08, 0.68, -0.95, -0.1, 0.035],
+  [2.15, 1.03, 0.94, -0.93, -0.08, 0.09],
+  [1.8, 1.09, 0.92, -0.94, -0.1, 0.09],
+  [1.4, 1.36, 0.9, -0.96, -0.12, 0.06],
+  [1.17, 1.4, 0.89, -0.96, -0.1, 0.06],
+  [0.75, 1.43, 0.88, -0.95, -0.1, 0.06],
+  [0.35, 1.4, 0.8, -0.95, -0.1, 0.045],
+  [0.0, 1.2, 0.68, -0.95, -0.1, 0.035],
 ]
 
 /** How boxy the oval is (1 = a true oval; smaller = flatter front, side and back). */
@@ -163,11 +170,12 @@ function onTrunk(trunk: Trunk, deg: number, y: number): SkinPoint {
   return { f: k === 0 ? 'pelvis' : k === 1 ? 'ribs' : `w@${k}`, p: [half * c, y, z], h }
 }
 
-function flank(trunk: Trunk): SkinDef {
+/** The flank pad on a trunk outline; `rimY` lowers the hip-bone end (the lower female pelvis). */
+function flank(trunk: Trunk, rimY = 1): SkinDef {
   return {
     rows: Array.from({ length: FLANK_ROWS }, (_, r) => {
       const t = r / (FLANK_ROWS - 1)
-      return FLANK.map(([a0, y0, a1, y1]) => onTrunk(trunk, a0 + (a1 - a0) * t, y0 + (y1 - y0) * t))
+      return FLANK.map(([a0, y0, a1, y1]) => onTrunk(trunk, a0 + (a1 - a0) * t, y0 + (y1 * rimY - y0) * t))
     }),
     // five planes round the waist, like the strips of a swept sheet
     lines: [1.5, 3, 4.5, 6],
@@ -421,34 +429,54 @@ const mirror = (def: SweepDef): SweepDef => ({
 })
 
 /*
- * The female figure uses the same blocks, re-proportioned:
- * narrower ribs and shoulders, a pinched waist, wider hips, thinner muscles.
+ * The female figure uses the same blocks, re-proportioned (see female.ts for the why):
+ * narrower ribs and shoulders, a narrower and longer waist, a wider and lower pelvis,
+ * a slimmer neck under a relatively bigger head, thinner muscles.
  */
-export const RIBS_X = 0.87
-const WAIST_X = 0.78
-const HIPS_X = FEMALE_HIPS_X
-const RIM_X = FEMALE_RIM_X
-/** Pieces whose width is a left-right measure, so it narrows along with the body. */
+export { RIBS_X }
+
+/**
+ * The waist frame `w@k`: the waist turned by k x the bend / lean / twist about `WAIST`.
+ * `lumbar` lengthens the waist: the part above rides that much higher (the female body).
+ */
+export function waistFrame(pose: Pose, k: number, lumbar = 0) {
+  return mul(
+    translate(...WAIST),
+    rotX(pose.bend * DEG * k),
+    rotZ(-pose.lean * DEG * k),
+    rotY(pose.twist * DEG * k),
+    translate(-WAIST[0], -WAIST[1] + lumbar * k, -WAIST[2]),
+  )
+}
 
 /*
  * Forms that cannot simply be squeezed: the waist is so much narrower than the
- * ribs and hips that the flank and the rib cage are rebuilt in female proportions.
+ * ribs and hips that the flank and the pelvis are rebuilt in female proportions.
  */
 const FEMALE_FORMS: Record<string, Partial<SweepDef>> = {
-  obliques: { skin: flank(TRUNK_FEMALE) },
-  // a narrower rim, a wider underside: female hips are widest low down, at the top of the thigh
-  pelvis: { solid: pelvisSolid(RIM_X, HIPS_X) },
+  obliques: { skin: flank(TRUNK_FEMALE, FEMALE_TOP_Y) },
+  pelvis: { solid: femalePelvisSolid() },
 }
 
-function feminize(def: SweepDef): SweepDef {
+/** The head block, female: a little taller, with a lighter jaw - and a slimmer neck under it. */
+function femaleHead(pt: PathPoint): PathPoint {
+  const [x, y, z] = pt.p
+  if (y < 5.9) return resize(pt, 0.8, 0.86)
+  const jaw = y > 6.3 && y < 6.8 ? 0.9 : 1
+  return resize({ ...pt, p: [x, 6.0 + (y - 6.0) * HEAD_K, z] }, jaw, jaw * 1.02)
+}
+
+export function feminize(def: SweepDef): SweepDef {
   const own = FEMALE_FORMS[def.id]
   if (own) return { ...def, ...own }
   if (def.solid) {
     // sculpted bones keep their shape and are stretched with the space they sit in
     const base = def.solid.frame.replace(/@.*/, '')
-    const k: Vec3 | null = base === 'ribs' || base === 'clavL' || base === 'scapL' ? [RIBS_X, 1, 0.93] : base === 'w' ? [WAIST_X, 1, 0.9] : null
+    const k: Vec3 | null =
+      base === 'ribs' || base === 'clavL' || base === 'scapL' ? [RIBS_X, 1, RIBS_Z] : base === 'w' ? [0.9, 1, 0.92] : null
     return k ? { ...def, solid: { ...def.solid, scale: k } } : def
   }
+  if (def.id === 'head') return { ...def, path: def.path.map(femaleHead) }
   const soft = def.kind === 'muscle' || def.kind === 'tendon'
   return {
     ...def,
@@ -459,24 +487,20 @@ function feminize(def: SweepDef): SweepDef {
       // the collarbone and shoulder blade frames are written in rib coordinates
       if (base === 'ribs' || base === 'clavL' || base === 'scapL') {
         kx = pt.p[1] > 5.4 ? 0.93 : RIBS_X
-        kz = 0.93
+        kz = RIBS_Z
       } else if (base === 'w') {
         kx = WAIST_X
         // the spine columns bridge the hollow of the back, so they keep their depth
         kz = def.id === 'erector' ? 1 : 0.9
-      } else if (base === 'pelvis') {
-        kx = HIPS_X
       }
-      const squeeze = (p: Vec3): Vec3 => [p[0] * kx, p[1], p[2] * kz]
+      // pelvis stations move with the landmark they sit on
+      const squeeze = (p: Vec3): Vec3 => (base === 'pelvis' ? toFemalePelvis(p) : [p[0] * kx, p[1], p[2] * kz])
       const moved: PathPoint = {
         ...pt,
         p: squeeze(pt.p),
         alt: pt.alt?.p ? { ...pt.alt, p: squeeze(pt.alt.p) } : pt.alt,
       }
       if (soft) return resize(moved, Math.min(kx, 0.93), def.group === 'pecs' ? 0.55 : 0.72)
-      // a slimmer, longer-looking neck
-      if (def.id === 'head' && pt.p[1] < 5.9) return resize(moved, 0.8, 0.86)
-      if (def.id === 'head') return resize(moved, kx, kz)
       if (def.id === 'spine') return resize(moved, 0.9, 0.9)
       if (def.id === 'arm') return resize(moved, 0.8, 0.8)
       return moved
@@ -484,7 +508,7 @@ function feminize(def: SweepDef): SweepDef {
   }
 }
 
-const breast: SweepDef = {
+export const breast: SweepDef = {
   id: 'breast',
   group: 'breast',
   kind: 'muscle',
@@ -498,7 +522,7 @@ const breast: SweepDef = {
   label: 2,
 }
 
-const breastGroup: GroupDef = {
+export const breastGroup: GroupDef = {
   id: 'breast',
   name: 'Breast',
   color: '#ffd166',
@@ -689,18 +713,18 @@ function shoulderFrame(sh: ShoulderFrames, name: string, k: number): Matrix4 | n
 }
 
 /** The forearm hangs straight from the elbow, with its carrying angle (left side, in the arm's frame). */
-const FOREARM_AT = mul(translate(0, ELBOW_Y, 0), rotZ(CARRY))
+const forearmAt = (carry: number) => mul(translate(0, ELBOW_Y, 0), rotZ(carry))
 
 /**
  * The forearm and hand frames (`foreL`, `radL`, `handL`, `handL/indexA`...), riding on
  * the arm; mirrored for the right side. The fingers keep the hand lesson's relaxed pose.
  */
-function armFrame(name: string, get: (n: string) => Matrix4): Matrix4 | null {
+function armFrame(name: string, get: (n: string) => Matrix4, carry: number): Matrix4 | null {
   const m = /^(fore|rad|hand)([LR])(?:\/(.+))?$/.exec(name)
   if (!m) return null
   const side = m[2]
   const fix = (t: Matrix4) => (side === 'L' ? t : mul(FLIP, t, FLIP))
-  const fore = mul(get(`arm${side}`), fix(FOREARM_AT))
+  const fore = mul(get(`arm${side}`), fix(forearmAt(carry)))
   if (m[1] !== 'hand') return fore
   const hand = mul(fore, fix(translate(...WRIST)))
   return m[3] ? mul(hand, fix(relaxedHand(m[3]))) : hand
@@ -711,7 +735,9 @@ function build(female: boolean): RigDef {
   const leftSide = [...left.map(shape), ...(female ? [breast] : [])]
   // labels read the left copy first, so list it first within each group
   const sweeps: SweepDef[] = [...middle.map(shape), ...leftSide, ...leftSide.map(mirror)]
-  const shoulderAt = female ? makeShoulder(RIBS_X, 0.93) : makeShoulder(1, 1)
+  const shoulderAt = female ? makeShoulder(RIBS_X, RIBS_Z) : makeShoulder(1, 1)
+  const lumbar = female ? LUMBAR : 0
+  const carry = female ? CARRY_FEMALE : CARRY
 
   return {
     id: 'torso',
@@ -741,17 +767,11 @@ function build(female: boolean): RigDef {
         switch (name) {
           case 'w':
             if (k === 0) return IDENTITY
-            return mul(
-              translate(...WAIST),
-              rotX(pose.bend * DEG * k),
-              rotZ(-pose.lean * DEG * k),
-              rotY(pose.twist * DEG * k),
-              translate(-WAIST[0], -WAIST[1], -WAIST[2]),
-            )
+            return waistFrame(pose, k, lumbar)
           case 'ribs':
             return get('w@1')
           default: {
-            const arm = armFrame(name, get)
+            const arm = armFrame(name, get, carry)
             if (arm) return arm
             const local = shoulderFrame(shoulder, name, k)
             return local ? mul(get('w@1'), local) : IDENTITY

@@ -1,8 +1,10 @@
 import { Matrix4 } from 'three'
-import { DEG, P, makeFrames, mul, rotX, translate } from '../engine/frames'
+import { DEG, P, makeFrames, mul, rotX, rotZ, translate } from '../engine/frames'
 import type { LessonDef, PathPoint, RigDef, SkinDef, SkinPoint, SweepDef, Vec3 } from '../engine/types'
 import { ANKLE, BALL, FEMUR, FOOT, KNEE, PATELLA_FRAME, PATELLA_TURN, SHIN, legBones, patellaFrame } from './legBones'
-import { PELVIS, bladePoint, crestHeight, pelvisBlocks } from './pelvis'
+import { slim } from './body'
+import { Q_EXTRA, femaleHipX, toFemalePelvis } from './female'
+import { PELVIS, bladePoint, crestHeight, femalePelvisSolid, pelvisBlocks } from './pelvis'
 
 /*
  * LEFT leg, standing.
@@ -327,6 +329,39 @@ const sweeps: SweepDef[] = [
   },
 ]
 
+/**
+ * The leg's frames. The female leg slants in more from the hip to the knee (`Q_EXTRA`),
+ * and the shin turns back the same amount at the knee so it still stands upright.
+ */
+function legFrames(female: boolean): RigDef['frames'] {
+  const q = female ? Q_EXTRA * DEG : 0
+  return (pose) => {
+    // the thigh swings forward about the centre of the ball in the hip socket
+    const hip = (k: number) =>
+      mul(translate(...FEMUR.head), rotZ(-q * k), rotX(-pose.hip * DEG * k), translate(-FEMUR.head[0], -FEMUR.head[1], -FEMUR.head[2]))
+    return makeFrames((name, k, get) => {
+      switch (name) {
+        case 'femur':
+          return hip(1)
+        case 'thigh':
+          return hip(k)
+        case 'knee':
+          return mul(get('femur'), translate(...KNEE), rotZ(q * k), rotX(pose.knee * DEG * k))
+        case 'tibia':
+          return get('knee@1')
+        case 'patella':
+          return mul(get(`knee@${PATELLA_TURN}`), translate(...patellaFrame(pose.knee / 135)))
+        case 'foot':
+          return mul(get('knee@1'), translate(...ANKLE), rotX(pose.ankle * DEG))
+        case 'toes':
+          return mul(get('foot'), translate(...BALL))
+        default:
+          return IDENTITY
+      }
+    })
+  }
+}
+
 export const legRig: RigDef = {
   id: 'leg',
   midX: -HIP_X,
@@ -452,31 +487,48 @@ export const legRig: RigDef = {
     const knee = Math.min(135, Math.max(0, pose.knee + (value - pose.hip) * KNEE_PER_HIP))
     return { ...pose, hip: value, knee }
   },
-  frames: (pose) => {
-    // the thigh swings forward about the centre of the ball in the hip socket
-    const hip = (k: number) => mul(translate(...FEMUR.head), rotX(-pose.hip * DEG * k), translate(-FEMUR.head[0], -FEMUR.head[1], -FEMUR.head[2]))
-    return makeFrames((name, k, get) => {
-      switch (name) {
-        case 'femur':
-          return hip(1)
-        case 'thigh':
-          return hip(k)
-        case 'knee':
-          return mul(get('femur'), translate(...KNEE), rotX(pose.knee * DEG * k))
-        case 'tibia':
-          return get('knee@1')
-        case 'patella':
-          return mul(get(`knee@${PATELLA_TURN}`), translate(...patellaFrame(pose.knee / 135)))
-        case 'foot':
-          return mul(get('knee@1'), translate(...ANKLE), rotX(pose.ankle * DEG))
-        case 'toes':
-          return mul(get('foot'), translate(...BALL))
-        default:
-          return IDENTITY
-      }
-    })
-  },
+  frames: legFrames(false),
 }
+
+/* ───────────────────────── the female leg ───────────────────────── */
+
+/** The female hip joint, further from the midline on the wider pelvis. */
+export const HIP_X_F = femaleHipX(HIP_X)
+
+/**
+ * A point given in the male leg's space, moved onto the female pelvis - for stations
+ * glued to the pelvis, or to the part of the hip that only turns a little with the leg.
+ */
+function femaleLegPoint(f: string, p: Vec3): Vec3 {
+  const [base, k] = f.split('@')
+  if (base !== 'pelvis' && !(base === 'thigh' && (k === undefined || Number(k) < 1))) return p
+  const q = toFemalePelvis([p[0] + HIP_X, p[1], p[2]])
+  return [q[0] - HIP_X_F, q[1], q[2]]
+}
+
+/** Buttocks and the outside of the hip carry more fat: rounder over thinner muscle. */
+const FULLER: Record<string, number> = { 'glute-max': 1.22 }
+
+function femaleLeg(def: SweepDef): SweepDef {
+  if (def.id === 'pelvis') return { ...def, solid: femalePelvisSolid(-HIP_X_F) }
+  const full = FULLER[def.group] ?? 1
+  return {
+    ...def,
+    path: def.path.map((pt) => ({
+      ...pt,
+      p: femaleLegPoint(pt.f, pt.p),
+      h: pt.h * full,
+      alt: pt.alt?.p ? { ...pt.alt, p: femaleLegPoint(pt.f, pt.alt.p) } : pt.alt,
+    })),
+    skin: def.skin && { ...def.skin, rows: def.skin.rows.map((row) => row.map((pt) => ({ ...pt, p: femaleLegPoint(pt.f, pt.p) }))) },
+  }
+}
+
+/** The female leg: on the wider pelvis, slimmer muscles, and the thigh slanting in more (Q angle). */
+export const legRigFemale: RigDef = (() => {
+  const thin = slim(legRig, 0.9)
+  return { ...thin, midX: -HIP_X_F, sweeps: thin.sweeps.map(femaleLeg), frames: legFrames(true) }
+})()
 
 const LIMB_SIDES: LessonDef['sides'] = ['Front', 'Outside', 'Back', 'Inside']
 
