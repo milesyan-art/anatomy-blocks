@@ -886,6 +886,26 @@ input:focus-visible {
   margin-bottom: 14px;
 }
 
+/* play a pose's move: sits right under its slider */
+.move-play {
+  margin-top: 2px;
+}
+
+.move-play-icon {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.move-play.is-on {
+  color: var(--on-sun);
+  background: var(--sun);
+}
+
+/* a row of steps under a slider-style heading (shadow depth) */
+.slider .segmented {
+  margin-bottom: 0;
+}
+
 .slider-head {
   display: flex;
   justify-content: space-between;
@@ -1072,15 +1092,18 @@ input:focus-visible {
 }
 
 .light-presets {
+  /* share what is left beside the ball; three across when they fit, two when the panel is narrow */
+  flex: 1;
+  min-width: 0;
   display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: start;
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 6px 8px;
 }
 
 .light-presets .chip {
   justify-content: center;
-  padding: 3px 9px;
+  min-width: 0;
+  padding: 3px 6px;
   font-size: 12.5px;
 }
 
@@ -1161,46 +1184,6 @@ input:focus-visible {
 
 .flat-swatches button.is-on {
   box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink);
-}
-
-/* value key */
-
-.value-key {
-  margin-top: 4px;
-}
-
-.value-key-title {
-  display: block;
-  margin-bottom: 6px;
-  font: 600 12px var(--display);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-
-.value-key ul {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.value-key li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  line-height: 1.2;
-}
-
-.value-swatch {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--ink);
-  border-radius: 5px;
 }
 
 /*

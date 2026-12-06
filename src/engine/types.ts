@@ -1,4 +1,6 @@
 import type { BufferGeometry, Matrix4, Object3D, Vector3 } from 'three'
+import { jointAt } from './motion'
+import type { Motion } from './motion'
 
 export type Vec3 = [number, number, number]
 
@@ -224,6 +226,36 @@ export interface ViewDef {
   roll?: number
 }
 
+/**
+ * A pose lesson's own slider: the one action that pose is about (draw the bow, throw
+ * the punch, shift the weight), blended through a few key poses. Only the joints the
+ * keys name move; the rest of the pose stays put.
+ */
+export interface MoveDef {
+  label: string
+  /** Captions for the two ends of the slider. */
+  lo: string
+  hi: string
+  /**
+   * Key poses spread evenly along the slider: the first at 0, the last at 100, any
+   * others in between (a motion that is not a straight line, like a hand travelling level).
+   * Every key names the same joints.
+   */
+  keys: Pose[]
+  /** Where the lesson's own pose sits on the slider (0..100). */
+  def: number
+  /** How the move plays when animated: its timing, curve and the joints that lead or trail. */
+  motion?: Motion
+}
+
+/** The joint values a move gives at t (0..100). */
+export function blendMove(move: MoveDef, t: number): Pose {
+  const clamped = Math.min(100, Math.max(0, t))
+  const out: Pose = {}
+  for (const id of Object.keys(move.keys[0])) out[id] = jointAt(move.keys, id, clamped)
+  return out
+}
+
 export interface LessonDef {
   id: string
   rig: string
@@ -247,4 +279,11 @@ export interface LessonDef {
   pose?: Pose
   /** The groups that get a label on the model, when not all of `show` should. */
   labels?: string[]
+  /** Pose lessons: the one slider that matters for this pose, shown in place of the rig's own. */
+  move?: MoveDef
+  /**
+   * Pose lessons that are really a pair of poses (standing on the right leg or the left):
+   * a switch between them, shown in place of a slider. The first is the lesson's own pose.
+   */
+  variants?: { label: string; options: { label: string; pose: Pose; view?: Partial<ViewDef> }[] }
 }

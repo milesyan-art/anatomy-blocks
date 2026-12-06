@@ -63,13 +63,16 @@ export interface UiText {
     touch: string
   }
   moveIt: string
+  play: string
+  stop: string
   blocks: string
   tips: string
   light: string
   lightHint: string
   lightPad: string
   lightDepth: string
-  lightFlat: string
+  lightSoft: string
+  lightMedium: string
   lightDeep: string
   lightLock: string
   lightLockHint: string
@@ -80,8 +83,6 @@ export interface UiText {
   flatColours: Record<'blue' | 'teal' | 'green' | 'peach' | 'pink' | 'violet', string>
   lightPlaster: string
   lightColour: string
-  valuesTitle: string
-  values: { highlight: string; light: string; halftone: string; core: string; reflected: string; cast: string }
   where: string
   drawItAs: string
   watch: string
@@ -95,7 +96,18 @@ type GroupText = Pick<GroupDef, 'name' | 'real' | 'where' | 'shape' | 'move'>
 
 /** Translated text for the lessons and models, keyed by id. */
 export interface Content {
-  lessons: Record<string, { title: string; short?: string; blurb: string; tips: string[]; sides?: LessonDef['sides'] }>
+  lessons: Record<
+    string,
+    {
+      title: string
+      short?: string
+      blurb: string
+      tips: string[]
+      sides?: LessonDef['sides']
+      move?: { label: string; lo: string; hi: string }
+      switch?: { label: string; options: string[] }
+    }
+  >
   rigs: Record<
     string,
     {
@@ -159,14 +171,17 @@ const en: UiText = {
     home: 'Back to the starting view',
   },
   moveIt: 'Move it',
+  play: 'Play',
+  stop: 'Stop',
   blocks: 'The blocks',
   tips: 'Drawing tips',
   light: 'Light',
   lightHint: 'A plaster cast under one lamp',
   lightPad: 'Light direction',
   lightDepth: 'Shadow depth',
-  lightFlat: 'soft',
-  lightDeep: 'deep',
+  lightSoft: 'Soft',
+  lightMedium: 'Medium',
+  lightDeep: 'Deep',
   lightLock: 'Lock light',
   lightLockHint: 'The lamp stays put when you turn the model',
   lightLook: 'Look',
@@ -181,15 +196,6 @@ const en: UiText = {
   flatColours: { blue: 'Blue', teal: 'Teal', green: 'Green', peach: 'Peach', pink: 'Pink', violet: 'Violet' },
   lightPlaster: 'Plaster',
   lightColour: 'Colour',
-  valuesTitle: 'Read the values',
-  values: {
-    highlight: 'Highlight',
-    light: 'Light',
-    halftone: 'Halftone',
-    core: 'Core shadow',
-    reflected: 'Reflected light',
-    cast: 'Cast shadow',
-  },
   where: 'Where',
   drawItAs: 'Draw it as',
   watch: 'Watch',
@@ -235,7 +241,13 @@ export function localizeLesson(lesson: LessonDef, lang: Lang): LessonDef {
   const sides = t?.sides ?? (lesson.sides?.map((s) => ui.sides[s] ?? s) as LessonDef['sides'])
   const short = t?.short ?? (lesson.short && (ui.sides[lesson.short] ?? lesson.short))
   if (!t) return { ...lesson, sides, short }
-  return { ...lesson, title: t.title, blurb: t.blurb, tips: t.tips, sides, short }
+  const move = lesson.move && t.move ? { ...lesson.move, ...t.move } : lesson.move
+  const sw = t.switch
+  const variants =
+    lesson.variants && sw
+      ? { label: sw.label, options: lesson.variants.options.map((o, i) => ({ ...o, label: sw.options[i] ?? o.label })) }
+      : lesson.variants
+  return { ...lesson, title: t.title, blurb: t.blurb, tips: t.tips, sides, short, move, variants }
 }
 
 export function localizeRig(rig: RigDef, lang: Lang): RigDef {
