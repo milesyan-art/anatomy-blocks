@@ -74,8 +74,10 @@ export interface UiText {
   lightLock: string
   lightLockHint: string
   lightLook: string
-  lightLooks: Record<'shaded' | 'paint' | 'manga' | 'sticker', { name: string; hint: string }>
+  lightLooks: Record<'shaded' | 'toned' | 'manga' | 'flat', { name: string; hint: string }>
   lightSurface: string
+  lightFlatColour: string
+  flatColours: Record<'blue' | 'teal' | 'green' | 'peach' | 'pink' | 'violet', string>
   lightPlaster: string
   lightColour: string
   valuesTitle: string
@@ -170,11 +172,13 @@ const en: UiText = {
   lightLook: 'Look',
   lightLooks: {
     shaded: { name: 'Shaded', hint: 'A plaster cast under one lamp' },
-    paint: { name: 'Paint', hint: 'Acrylic or oil brush strokes: cool shadows, warm lights' },
+    toned: { name: 'Toned', hint: 'Charcoal shadows and white chalk lights on mid-grey paper' },
     manga: { name: 'Manga', hint: 'Toon bands, halftone dots, sketch lines and a rim light' },
-    sticker: { name: 'Sticker', hint: 'Flat pink with thin coral lines on cream paper' },
+    flat: { name: 'Flat', hint: 'One plain colour with thin lines, like a printed sticker' },
   },
   lightSurface: 'Surface',
+  lightFlatColour: 'Flat colour',
+  flatColours: { blue: 'Blue', teal: 'Teal', green: 'Green', peach: 'Peach', pink: 'Pink', violet: 'Violet' },
   lightPlaster: 'Plaster',
   lightColour: 'Colour',
   valuesTitle: 'Read the values',

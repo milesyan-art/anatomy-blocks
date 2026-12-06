@@ -20,16 +20,48 @@ export function paleOf(fill: string, amount = 0.55): Color {
 
 /** Plaster: a warm cast-white, the colour of a studio cast under a lamp. */
 export const PLASTER = '#eeeae2'
-/** The studio backdrop behind the cast (matches .stage.is-studio in the CSS). */
-export const STUDIO = '#8f8d88'
-/** Paper behind the painted and manga looks (matches .stage.is-paper in the CSS). */
-export const PEN_PAPER = '#f3eee3'
 /** Manga ink: a warm blue-black. */
 export const PEN_INK = '#24232c'
-/** Sticker look: cream paper, pink fill, coral line (matches .stage.is-sticker in the CSS). */
-export const STICKER_PAPER = '#f3eee8'
-export const STICKER_LINE = '#ec5f58'
-export const STICKER_FILL = '#f7c1ca'
+/*
+ * Flat colours: one fill and one line colour each. Every fill shares one
+ * lightness and one saturation (OKLCH L 0.86, C 0.062), and so does every line
+ * (L 0.37, C 0.075) - only the hue changes, so no colour looks louder or darker than another.
+ */
+export type FlatColour = 'blue' | 'teal' | 'green' | 'peach' | 'pink' | 'violet'
+export const FLAT_COLOURS: Record<FlatColour, { fill: string; line: string }> = {
+  blue: { fill: '#b0d6f8', line: '#174365' },
+  teal: { fill: '#a1dde4', line: '#004a52' },
+  green: { fill: '#b8dcb8', line: '#234a26' },
+  peach: { fill: '#f0c8a9', line: '#5c3510' },
+  pink: { fill: '#f3c1d3', line: '#5e2d42' },
+  violet: { fill: '#d7c8f4', line: '#463661' },
+}
+/** Toned paper: soft charcoal for the shadow family, white chalk for the light family. */
+export const CHARCOAL = '#16171d'
+export const CHALK = '#fbfaf5'
+
+export type Theme = 'default' | 'dark' | 'light'
+
+/**
+ * What sits behind the lit model, for each colour theme. The page draws it (see
+ * backdropStyle) and the shader fades dimmed blocks into the same colour, so the two always match.
+ *   studio   the plaster study: a lit wall, bright near the lamp and falling off (light, mid, edge)
+ *   paper    behind the manga look
+ *   flat  behind the flat look
+ *   toned    the mid-tone paper the toned-paper look is drawn on
+ */
+interface Backdrop {
+  studio: [string, string, string]
+  paper: string
+  flat: string
+  toned: string
+}
+
+export const BACKDROPS: Record<Theme, Backdrop> = {
+  default: { studio: ['#b4b2ac', '#93918c', '#6c6a66'], paper: '#f3eee3', flat: '#f3eee8', toned: '#a3a9b4' },
+  light: { studio: ['#c4c4c2', '#a2a2a0', '#7a7a78'], paper: '#fafaf8', flat: '#f6f6f4', toned: '#ababa8' },
+  dark: { studio: ['#3c3c3c', '#262626', '#111111'], paper: '#141414', flat: '#141414', toned: '#56575c' },
+}
 
 /** Where the light comes from, and how hard it is. */
 export interface LightSetting {
@@ -54,17 +86,19 @@ export interface LightSetting {
   locked: boolean
   /**
    * How the lit model is drawn:
-   * shaded = the plaster study; paint = acrylic / oil brush strokes, cool shadows and warm lights;
+   * shaded = the plaster study; toned = charcoal and white chalk on mid-tone paper;
    * manga = three toon bands, halftone dots, sketch lines in shadow, a rim light and bold outlines;
-   * sticker = flat pink fill and thin, even coral lines on cream paper.
+   * flat = one plain colour (see flat) and thin, even lines in a deep shade of it, like a printed sticker.
    */
   look: Look
+  /** The flat look's colour. */
+  flat: FlatColour
 }
 
-export type Look = 'shaded' | 'paint' | 'manga' | 'sticker'
-const LOOK_CODE: Record<Look, number> = { shaded: 0, paint: 1, manga: 2, sticker: 3 }
+export type Look = 'shaded' | 'toned' | 'manga' | 'flat'
+const LOOK_CODE: Record<Look, number> = { shaded: 0, toned: 1, manga: 2, flat: 3 }
 
-export const DEFAULT_LIGHT: LightSetting = { on: false, x: -0.72, y: 0.52, behind: false, depth: 0.9, plaster: true, locked: false, look: 'shaded' }
+export const DEFAULT_LIGHT: LightSetting = { on: false, x: -0.72, y: 0.52, behind: false, depth: 0.9, plaster: true, locked: false, look: 'shaded', flat: 'blue' }
 
 /** One set of uniforms shared by every block, so a single write relights the whole model. */
 const LIGHT = {
@@ -74,16 +108,19 @@ const LIGHT = {
   uDepth: { value: 0.9 },
   uPlaster: { value: 1 },
   uPlasterColor: { value: new Color(PLASTER) },
-  uStudio: { value: new Color(STUDIO) },
-  /** 0 = shaded, 1 = paint, 2 = manga, 3 = sticker. */
+  uStudio: { value: new Color(BACKDROPS.default.studio[1]) },
+  /** 0 = shaded, 1 = toned, 2 = manga, 3 = flat. */
   uPen: { value: 0 },
   /** Screen pixels per CSS pixel, so halftone dots and sketch lines keep their size on any screen. */
   uPixelRatio: { value: 1 },
-  uPenPaper: { value: new Color(PEN_PAPER) },
+  uPenPaper: { value: new Color(BACKDROPS.default.paper) },
   uPenInk: { value: new Color(PEN_INK) },
-  uStickerPaper: { value: new Color(STICKER_PAPER) },
-  uStickerLine: { value: new Color(STICKER_LINE) },
-  uStickerFill: { value: new Color(STICKER_FILL) },
+  uFlatPaper: { value: new Color(BACKDROPS.default.flat) },
+  uFlatLine: { value: new Color(FLAT_COLOURS.blue.line) },
+  uFlatFill: { value: new Color(FLAT_COLOURS.blue.fill) },
+  uTonedPaper: { value: new Color(BACKDROPS.default.toned) },
+  uCharcoal: { value: new Color(CHARCOAL) },
+  uChalk: { value: new Color(CHALK) },
   // cast shadows: a depth picture of the model taken from the lamp
   uShadowMap: { value: null as Texture | null },
   uShadowMatrix: { value: new Matrix4() },
@@ -99,6 +136,28 @@ export function applyLight(l: LightSetting) {
   LIGHT.uDepth.value = l.depth
   LIGHT.uPlaster.value = l.plaster ? 1 : 0
   LIGHT.uPen.value = l.on ? LOOK_CODE[l.look] : 0
+  LIGHT.uFlatFill.value.set(FLAT_COLOURS[l.flat].fill)
+  LIGHT.uFlatLine.value.set(FLAT_COLOURS[l.flat].line)
+}
+
+/** Points the shader's backdrops at the chosen colour theme. */
+export function setBackdrop(theme: Theme) {
+  const b = BACKDROPS[theme]
+  LIGHT.uStudio.value.set(b.studio[1])
+  LIGHT.uPenPaper.value.set(b.paper)
+  LIGHT.uFlatPaper.value.set(b.flat)
+  LIGHT.uTonedPaper.value.set(b.toned)
+}
+
+/** The stage background behind the lit model, for a theme and look. */
+export function backdropStyle(theme: Theme, look: Look): { backgroundColor: string; backgroundImage: string } {
+  const b = BACKDROPS[theme]
+  if (look === 'shaded') {
+    const [light, mid, edge] = b.studio
+    return { backgroundColor: mid, backgroundImage: `radial-gradient(ellipse at 35% 28%, ${light} 0%, ${mid} 45%, ${edge} 100%)` }
+  }
+  const flat = look === 'toned' ? b.toned : look === 'flat' ? b.flat : b.paper
+  return { backgroundColor: flat, backgroundImage: 'none' }
 }
 
 export function setPixelRatio(r: number) {
@@ -183,9 +242,12 @@ uniform float uShadowTexel;
 uniform float uPen;
 uniform vec3 uPenPaper;
 uniform vec3 uPenInk;
-uniform vec3 uStickerPaper;
-uniform vec3 uStickerLine;
-uniform vec3 uStickerFill;
+uniform vec3 uFlatPaper;
+uniform vec3 uFlatLine;
+uniform vec3 uFlatFill;
+uniform vec3 uTonedPaper;
+uniform vec3 uCharcoal;
+uniform vec3 uChalk;
 uniform float uPixelRatio;
 varying vec3 vN;
 varying vec2 vC;
@@ -281,56 +343,52 @@ float noise3(vec3 x) {
     f.z);
 }
 
-/*
- * One layer of brush strokes: noise stretched far along dir, so its blotches turn into
- * long dabs of paint. It lives in world space, so the paint stays on the model as you turn it.
- */
-float strokes(vec3 dir, float len, float width) {
-  vec3 b = normalize(cross(dir, vec3(0.3, 0.9, 0.2)));
-  vec3 c = cross(dir, b);
-  vec3 q = vec3(dot(vW, dir) / len, dot(vW, b) / width, dot(vW, c) / width);
-  return noise3(q) * 0.65 + noise3(q * 2.03 + 7.1) * 0.35;
-}
-
-/*
- * The painted look, like acrylic or oil on canvas:
- *   the lamp's value is nudged about by the brush strokes, then laid in as a few flat mixes,
- *     so every change of tone has the ragged edge of a stroke rather than a smooth gradient
- *   cool, darker shadows and warm lights, the way a painter mixes them
- *   each dab mixed a little warmer or cooler than its neighbour
- *   bristle grooves running along each stroke
- * Strokes change direction from patch to patch, like a painter following the form.
- */
-vec3 paintShade(vec3 n, vec3 base) {
-  float spec;
-  float v = plasterValue(n, spec);
-  vec3 d1 = normalize(vec3(0.8, 0.55, 0.2));
-  vec3 d2 = normalize(vec3(-0.3, 0.9, 0.3));
-  float which = smoothstep(-0.35, 0.35, sin(dot(vW, vec3(1.3, 0.7, 1.1)) * 1.6));
-  float s = mix(strokes(d1, 0.9, 0.17), strokes(d2, 0.8, 0.16), which);
-
-  // the painter's value: laid in as four mixes, with stroke-shaped edges between them
-  float q = clamp(v + (s - 0.5) * 0.5, 0.0, 1.0) * 4.0;
-  float edge = fwidth(q) * 1.2 + 0.04;
-  float vq = (floor(q) + smoothstep(0.5 - edge, 0.5 + edge, fract(q))) / 4.0;
-
-  vec3 shadowC = base * vec3(0.3, 0.28, 0.46);
-  vec3 lightC = mix(base, vec3(1.0, 0.9, 0.7), 0.3);
-  vec3 col = mix(mix(shadowC, base, smoothstep(0.0, 0.55, vq)), lightC, smoothstep(0.55, 1.0, vq));
-
-  // each dab a little warmer or cooler
-  float mixVar = noise3(vW * 3.1 + 13.0);
-  col *= mix(vec3(0.86, 0.96, 1.12), vec3(1.14, 1.0, 0.84), mixVar);
-
-  // bristle grooves along the stroke
-  float bristle = mix(strokes(d1, 0.9, 0.018), strokes(d2, 0.8, 0.018), which);
-  col *= 0.86 + 0.24 * bristle;
-  return col;
-}
-
 vec2 turn(vec2 p, float deg) {
   float a = radians(deg);
   return mat2(cos(a), sin(a), -sin(a), cos(a)) * p;
+}
+
+/** 1 on a hatch line, 0 between: lines gap px apart at angle deg, w px wide, kept crisp at any size. */
+float hatch(vec2 px, float deg, float gap, float w) {
+  float along = abs(fract(turn(px, deg).x / gap) - 0.5) * gap;
+  return 1.0 - smoothstep(w - 0.5, w + 0.5, along);
+}
+
+/*
+ * Toned paper: the academic drawing on mid-grey paper. The paper itself is the halftone,
+ * so only two things are drawn on it:
+ *   the shadow family in charcoal - a soft smudge, then hatching that thickens and crosses
+ *     as the shadow deepens; the core shadow gets the most
+ *   the light family in white chalk - strokes that close up into solid chalk at the highlight
+ * Both catch on the tooth of the paper, so neither is ever a perfectly flat fill.
+ */
+vec3 tonedShade(vec3 n, vec3 base) {
+  float spec;
+  float v = plasterValue(n, spec);
+  vec2 px = gl_FragCoord.xy / uPixelRatio;
+
+  // the paper: plaster leaves it bare; colour tints it with the block's own hue
+  vec3 paper = mix(mix(uTonedPaper, base, 0.42), uTonedPaper, uPlaster);
+
+  // the tooth of the paper: a fine grain the media catch on, plus a broader drift in the hand
+  float tooth = hash3(vec3(floor(px * 0.75), 3.0));
+  float drift = noise3(vW * 2.3) * 0.6 + noise3(vW * 7.1 + 4.0) * 0.4;
+
+  // charcoal: smudge first, then one layer of hatching, then a cross layer in the deepest shadow
+  float dark = smoothstep(0.56, 0.18, v);
+  float smudge = dark * (0.4 + 0.3 * drift);
+  float h1 = hatch(px, 118.0, 4.5, 0.4 + dark * 1.3) * smoothstep(0.62, 0.45, v);
+  float h2 = hatch(px, 62.0, 5.5, 0.3 + dark * 1.0) * smoothstep(0.34, 0.18, v);
+  float charcoal = clamp(max(smudge, max(h1, h2) * 0.9) * mix(0.75, 1.0, tooth), 0.0, 0.95);
+
+  // chalk: strokes in the light, closing up into a solid patch at the highlight
+  float lightAmt = smoothstep(0.84, 0.95, v);
+  float c1 = hatch(px, 28.0, 4.0, 0.25 + lightAmt * 1.5) * smoothstep(0.8, 0.88, v);
+  float solid = smoothstep(0.93, 0.98, v + spec * 2.0);
+  float chalk = clamp(max(c1 * 0.85, solid) * mix(0.55, 1.0, tooth) * (0.8 + 0.2 * drift), 0.0, 1.0);
+
+  vec3 col = mix(paper, uCharcoal, charcoal);
+  return mix(col, uChalk, chalk);
 }
 
 /*
@@ -378,19 +436,19 @@ vec3 mangaShade(vec3 n, vec3 base, vec3 ink) {
 }
 
 /*
- * Sticker: a printed sticker, not a lit object. One flat pink, with only a
- * faint deeper pink on the side away from the lamp and a soft paler patch
- * where it faces it, so the forms still read; every line is the same coral.
+ * Flat: like a printed sticker, not a lit object. One plain colour, with only a
+ * faint deeper shade on the side away from the lamp and a soft paler patch
+ * where it faces it, so the forms still read; every line is the same deep shade.
  */
-vec3 stickerShade(vec3 n) {
+vec3 flatShade(vec3 n) {
   float spec;
   float v = plasterValue(n, spec);
   float aa = fwidth(v) * 1.5 + 0.01;
   float lit = smoothstep(0.38 - aa, 0.38 + aa, v);
   float top = smoothstep(0.9 - aa, 0.9 + aa, v);
-  vec3 shade = mix(uStickerFill, uStickerLine, 0.16);
-  vec3 col = mix(shade, uStickerFill, lit);
-  return mix(col, mix(uStickerFill, vec3(1.0), 0.35), top * 0.8);
+  vec3 shade = mix(uFlatFill, uFlatLine, 0.16);
+  vec3 col = mix(shade, uFlatFill, lit);
+  return mix(col, mix(uFlatFill, vec3(1.0), 0.35), top * 0.8);
 }
 
 void main() {
@@ -401,19 +459,19 @@ void main() {
   if (uLightOn > 0.5) {
     vec3 base = mix(uColor, uPlasterColor, uPlaster);
     if (uPen > 2.5) {
-      ink = uStickerLine;
-      col = stickerShade(n);
-      fade = uStickerPaper;
+      ink = uFlatLine;
+      col = flatShade(n);
+      fade = uFlatPaper;
     } else if (uPen > 1.5) {
       // manga: one black ink for everything
       ink = uPenInk;
       col = mangaShade(n, base, ink);
       fade = uPenPaper;
     } else if (uPen > 0.5) {
-      // paint: guide lines are a dark mix of the form's own colour
-      ink = base * 0.3;
-      col = paintShade(n, base);
-      fade = uPenPaper;
+      // toned paper: every line is charcoal
+      ink = uCharcoal;
+      col = tonedShade(n, base);
+      fade = uTonedPaper;
     } else {
       float spec;
       float v = plasterValue(n, spec);
@@ -449,11 +507,9 @@ uniform float uLightOn;
 uniform float uPen;
 void main() {
   // under the lamp the outline becomes a thin seam where two forms meet;
-  // painted, it is a dark brushed edge whose weight swells and thins along its length
-  float pressure = 0.55 + 0.45 * (0.5 + 0.5 * sin(dot(position, vec3(5.1, 3.7, 4.3)))) + 0.35 * sin(dot(position, vec3(-2.3, 6.1, 1.7)));
   // manga outlines are bold and even, like a brush pen
-  // sticker lines are thin and even, like a fine liner
-  float k = uPen > 2.5 ? 0.9 : uPen > 1.5 ? 1.5 : uPen > 0.5 ? 0.85 * pressure : mix(1.0, 0.5, uLightOn);
+  // flat lines are thin and even, like a fine liner; toned paper gets a firm charcoal contour
+  float k = uPen > 2.5 ? 0.9 : uPen > 1.5 ? 1.5 : uPen > 0.5 ? 1.0 : mix(1.0, 0.5, uLightOn);
   vec3 p = position + onormal * uThickness * k;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`
@@ -470,20 +526,22 @@ uniform vec3 uStudio;
 uniform float uPen;
 uniform vec3 uPenPaper;
 uniform vec3 uPenInk;
-uniform vec3 uStickerPaper;
-uniform vec3 uStickerLine;
+uniform vec3 uFlatPaper;
+uniform vec3 uFlatLine;
+uniform vec3 uTonedPaper;
+uniform vec3 uCharcoal;
 void main() {
   // the seam is the material itself in deep shadow, not a cartoon line
   vec3 seam = mix(uFill, uPlasterColor, uPlaster) * 0.05;
   vec3 col = mix(uInk, seam, uLightOn);
   vec3 back = mix(uPaper, uStudio, uLightOn);
   if (uPen > 0.5) {
-    col = uPen > 1.5 ? uPenInk : mix(uFill, uPlasterColor, uPlaster) * vec3(0.26, 0.24, 0.32);
-    back = uPenPaper;
+    col = uPen > 1.5 ? uPenInk : uCharcoal;
+    back = uPen > 1.5 ? uPenPaper : uTonedPaper;
   }
   if (uPen > 2.5) {
-    col = uStickerLine;
-    back = uStickerPaper;
+    col = uFlatLine;
+    back = uFlatPaper;
   }
   gl_FragColor = vec4(mix(col, back, uDim), 1.0);
   #include <colorspace_fragment>

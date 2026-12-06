@@ -20,7 +20,7 @@ import { CARRY, ELBOW_Y, armRig } from './arm'
 import { WRIST, humerusSolid, radiusSolid, ulnaSolid } from './armBones'
 import { relaxedHand } from './hand'
 import { handBones } from './handBones'
-import { CARRY_FEMALE, HEAD_K, LUMBAR, RIBS_X, RIBS_Z, WAIST_X, toFemalePelvis } from './female'
+import { CARRY_FEMALE, LUMBAR, RIBS_X, RIBS_Z, WAIST_X, toFemalePelvis } from './female'
 import { FEMALE_TOP_Y, femalePelvisSolid, pelvisBlocks } from './pelvis'
 import { SHOULDER, cervicalSolids, clavicleSolid, lumbarSolids, ribCageSolid, scapulaSolid } from './torsoBones'
 
@@ -193,17 +193,18 @@ export const middle: SweepDef[] = [
   // the neck vertebrae, finishing the spine up under the skull (see torsoBones.ts)
   ...cervicalSolids().map(({ id, solid }): SweepDef => ({ id, group: 'bone', kind: 'bone', path: [], solid })),
   {
-    // the head alone - the neck is its vertebrae and muscles now, not a tube
+    // the head alone - the neck is its vertebrae and muscles now, not a tube.
+    // Male: a box - a broad, square jaw carried well forward, a flat brow, a squarish skull.
     id: 'head',
     group: 'head',
     kind: 'prop',
     section: 'crate',
     path: [
-      P('ribs', 0, 6.0, 0.12, 0.42, 0.5, { n: FRONT }),
-      P('ribs', 0, 6.55, 0.16, 0.57, 0.7, { n: FRONT }),
-      P('ribs', 0, 7.2, 0.1, 0.6, 0.74, { n: FRONT }),
-      P('ribs', 0, 7.68, 0.02, 0.46, 0.58, { n: FRONT }),
-      P('ribs', 0, 7.88, -0.02, 0.24, 0.32, { n: FRONT }),
+      P('ribs', 0, 6.0, 0.17, 0.46, 0.5, { n: FRONT }),
+      P('ribs', 0, 6.55, 0.17, 0.59, 0.71, { n: FRONT }),
+      P('ribs', 0, 7.2, 0.1, 0.6, 0.75, { n: FRONT }),
+      P('ribs', 0, 7.66, 0.03, 0.5, 0.62, { n: FRONT }),
+      P('ribs', 0, 7.88, -0.02, 0.26, 0.34, { n: FRONT }),
     ],
   },
 
@@ -453,16 +454,26 @@ export function waistFrame(pose: Pose, k: number, lumbar = 0) {
  * Forms that cannot simply be squeezed: the waist is so much narrower than the
  * ribs and hips that the flank and the pelvis are rebuilt in female proportions.
  */
+/*
+ * The female head is its own shape, not a squeezed male one: an egg rather than a box.
+ * A small, narrow chin and a soft jaw that taper up to the cheekbones (the widest part
+ * of the face); a rounder, fuller skull with a domed top; and a little taller overall,
+ * so against the narrower body the head reads relatively bigger (about 8.5 heads tall).
+ */
+const FEMALE_HEAD: PathPoint[] = [
+  P('ribs', 0, 6.04, 0.19, 0.27, 0.38, { n: FRONT }),
+  P('ribs', 0, 6.4, 0.15, 0.45, 0.6, { n: FRONT }),
+  P('ribs', 0, 6.86, 0.1, 0.58, 0.72, { n: FRONT }),
+  P('ribs', 0, 7.32, 0.04, 0.61, 0.78, { n: FRONT }),
+  P('ribs', 0, 7.72, -0.02, 0.53, 0.7, { n: FRONT }),
+  P('ribs', 0, 7.96, -0.05, 0.34, 0.47, { n: FRONT }),
+  P('ribs', 0, 8.04, -0.06, 0.13, 0.2, { n: FRONT }),
+]
+
 const FEMALE_FORMS: Record<string, Partial<SweepDef>> = {
   obliques: { skin: flank(TRUNK_FEMALE, FEMALE_TOP_Y) },
   pelvis: { solid: femalePelvisSolid() },
-}
-
-/** The head block, female: a little taller, with a lighter jaw. (The neck is vertebrae now, not part of the head.) */
-function femaleHead(pt: PathPoint): PathPoint {
-  const [x, y, z] = pt.p
-  const jaw = y > 6.3 && y < 6.8 ? 0.9 : 1
-  return resize({ ...pt, p: [x, 6.0 + (y - 6.0) * HEAD_K, z] }, jaw, jaw * 1.02)
+  head: { path: FEMALE_HEAD },
 }
 
 export function feminize(def: SweepDef): SweepDef {
@@ -475,7 +486,6 @@ export function feminize(def: SweepDef): SweepDef {
       base === 'ribs' || base === 'clavL' || base === 'scapL' ? [RIBS_X, 1, RIBS_Z] : base === 'w' ? [0.9, 1, 0.92] : null
     return k ? { ...def, solid: { ...def.solid, scale: k } } : def
   }
-  if (def.id === 'head') return { ...def, path: def.path.map(femaleHead) }
   const soft = def.kind === 'muscle' || def.kind === 'tendon'
   return {
     ...def,

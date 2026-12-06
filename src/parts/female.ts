@@ -15,7 +15,8 @@ import { PELVIS, femalePelvisPoint } from './pelvis'
  *   thigh                    slants in more from the wider hip to the knee: the Q angle is bigger
  *   elbow                    a wider carrying angle: the forearm swings out more from the elbow
  *   legs                     a little shorter against the trunk
- *   head                     relatively bigger (about 8.5 heads tall instead of 9), the jaw lighter
+ *   head                     an egg, not a box: small chin, soft jaw, round skull; relatively
+ *                            bigger (about 8.5 heads tall instead of 9) - see FEMALE_HEAD in torso.ts
  *   hands and feet           a little smaller
  *   pelvis tilt              tipped a little further forward, so the small of the back curves more
  *
@@ -48,8 +49,6 @@ export const CARRY_FEMALE = 10 * DEG
 export const LEG_K = 0.97
 /** The hand. */
 export const HAND_K = 0.94
-/** How much taller the head is (its width is set per station). */
-export const HEAD_K = 1.05
 /** The extra forward tip of the pelvis at rest, in degrees (the rib cage stays upright). */
 export const PELVIC_TILT = 6
 

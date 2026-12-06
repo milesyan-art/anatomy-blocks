@@ -131,7 +131,7 @@ function buildSweeps(female: boolean): SweepDef[] {
     ...middle
       .filter((d) => !cervicalIds.has(d.id))
       .map(shape)
-      .map((d) => (d.id === 'head' ? onNeck(d, [1, 1, 1, 1, 1]) : d)),
+      .map((d) => (d.id === 'head' ? onNeck(d, d.path.map(() => 1)) : d)),
     // the neck vertebrae share the head's turn, a little more at each one up
     ...cervicalSolids((y) => `neck@${neckShare(y)}`).map(({ id, solid }): SweepDef => ({ id, group: 'bone', kind: 'bone', path: [], solid })),
   ]
@@ -369,6 +369,85 @@ export const POSES: FigurePose[] = [
         spread: [7, 7],
         turn: [14, 14],
         knee: [5, 5],
+      }),
+    }),
+  },
+  {
+    // drawing a bow at full stretch: the left arm locked out at the target, the right elbow pulled back past the face
+    id: 'archer',
+    label: 'Archer',
+    pose: pose({
+      hipTurn: -10,
+      twist: -10,
+      lean: -3,
+      bend: -3,
+      headTurn: 66,
+      headNod: 4,
+      ...sides({
+        raise: [72, 104],
+        fwd: [2, 25],
+        roll: [12, 8],
+        elbow: [4, 145],
+        twist: [40, 40],
+        fist: [80, 70],
+        hip: [4, -2],
+        spread: [16, 14],
+        turn: [24, 10],
+        knee: [8, 2],
+        ankle: [0, 4],
+      }),
+    }),
+  },
+  {
+    // a straight right punch at full reach: the back foot pivots, the hips and chest drive round, the left fist guards the chin
+    id: 'punch',
+    label: 'Straight punch',
+    pose: pose({
+      hipTurn: 22,
+      twist: 24,
+      bend: 8,
+      lean: -3,
+      headTurn: -45,
+      headNod: 10,
+      ...sides({
+        raise: [60, 110],
+        fwd: [97, 74],
+        roll: [-70, 35],
+        elbow: [120, 1],
+        twist: [30, 10],
+        fist: [100, 100],
+        hip: [24, -16],
+        spread: [8, 6],
+        turn: [16, 22],
+        knee: [20, 28],
+        ankle: [0, 26],
+      }),
+    }),
+  },
+  {
+    // a relaxed stand seen from behind: weight on the right leg, arms hanging, the head turned and dropped a little
+    id: 'rest',
+    label: 'Standing, from behind',
+    pose: pose({
+      hipTilt: -5,
+      hipTurn: 4,
+      lean: -4,
+      twist: 3,
+      headTurn: 34,
+      headNod: 16,
+      headTilt: -4,
+      ...sides({
+        raise: [0, 0],
+        fwd: [8, 14],
+        roll: [-10, -6],
+        elbow: [6, 22],
+        twist: [70, 60],
+        fist: [32, 36],
+        hip: [4, 0],
+        spread: [7, 2],
+        turn: [16, 6],
+        knee: [14, 2],
+        ankle: [4, 0],
       }),
     }),
   },
@@ -647,6 +726,42 @@ const TEXT: Record<string, PoseText> = {
     ],
     labels: ['biceps', 'brachialis', 'delts', 'pecs', 'lats', 'traps', 'flexors', 'abs', 'obliques'],
     view: { target: [0, -0.2, 0], fit: [10.5, 17.6], az: 15 },
+  },
+  archer: {
+    title: 'Archer',
+    blurb: 'Full draw: one arm locked out at the target, the other elbow pulled back past the face, the shoulder blades squeezed together.',
+    tips: [
+      'The two arms and the shoulders make one straight line, from the front hand to the back elbow.',
+      'The back is the engine: the draw pulls the shoulder blades together and the rhomboids and traps bunch up.',
+      'The bow arm is straight but not stiff - the deltoid holds it up, the triceps locks the elbow.',
+      'The head turns to sight along the front arm; the chin stays level.',
+    ],
+    labels: ['delts', 'traps', 'triceps', 'biceps', 'lats', 'neck', 'obliques', 'quads'],
+    view: { target: [0, 0.2, 0], fit: [17, 17.6], az: -35, el: 14 },
+  },
+  punch: {
+    title: 'Straight punch',
+    blurb: 'The punch lands at full reach. The power starts at the back foot and climbs up through the turning hips and chest into the arm.',
+    tips: [
+      'Follow the twist from the floor up: the back heel lifts, the hips turn, the chest turns further.',
+      'The punching arm, the shoulders and the back leg line up behind the fist.',
+      'The serratus and pecs push the arm out; the deltoid caps the shoulder against the chin.',
+      'The other fist stays home by the chin, its elbow tucked over the ribs.',
+    ],
+    labels: ['pecs', 'serratus', 'delts', 'triceps', 'obliques', 'lats', 'glute-max', 'calf'],
+    view: { target: [0, 0, 1.5], fit: [13, 17.6], az: -65, el: 6 },
+  },
+  rest: {
+    title: 'Standing, from behind',
+    blurb: 'A relaxed stand seen from the back: weight on the right leg, the arms hanging loose, the head turned and dropped a little.',
+    tips: [
+      'From behind, the spine is the centre line: follow it from the skull down to where it disappears between the hip dimples.',
+      'The weight leg is straight and sits under the neck; its hip rides up, and the buttock on that side tightens.',
+      'The free knee softens and drops, and its foot turns out a little.',
+      'The shoulder blades sit flat on the rib cage with the arms down - the traps and lats frame them.',
+    ],
+    labels: ['traps', 'lats', 'delts', 'triceps', 'glute-max', 'glute-med', 'hamstrings', 'calf'],
+    view: { target: [0, -0.6, 0], fit: [9.5, 17.6], az: 180, el: 6 },
   },
 }
 

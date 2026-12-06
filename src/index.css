@@ -1140,6 +1140,29 @@ input:focus-visible {
   background: var(--sun);
 }
 
+/* flat colours: one round swatch each, its fill ringed in its own line colour */
+
+.flat-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.flat-swatches button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: var(--fill);
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.flat-swatches button.is-on {
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink);
+}
+
 /* value key */
 
 .value-key {
@@ -1180,30 +1203,20 @@ input:focus-visible {
   border-radius: 5px;
 }
 
-/* the studio: a darker backdrop so the white cast reads, like a photo of a cast */
+/*
+ * Under the lamp the stage is a backdrop, not the dot grid: a studio wall for the
+ * plaster study, paper for the drawn looks. Its colours come from BACKDROPS in
+ * materials.ts (set inline), so they follow the colour theme and match the shader.
+ */
 
-.stage.is-studio {
-  background-color: #8f8d88;
-  background-image: radial-gradient(ellipse at 35% 28%, #b4b2ac 0%, #93918c 45%, #6c6a66 100%);
+.stage.is-lit {
   background-size: auto;
 }
 
-.stage.is-studio .stage-hint {
+/* light text on the studio wall (and on the dark theme's papers) */
+.stage.is-shaded .stage-hint,
+[data-theme='dark'] .stage.is-lit .stage-hint {
   color: #f1efe9;
-}
-
-/* painted and manga looks: paper (matches PEN_PAPER in the shader) */
-
-.stage.is-paper {
-  background-color: #f3eee3;
-  background-image: none;
-}
-
-/* sticker look: cream paper (matches STICKER_PAPER in the shader) */
-
-.stage.is-sticker {
-  background-color: #f3eee8;
-  background-image: none;
 }
 
 /* muscle list */
