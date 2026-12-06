@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { LightCard } from './components/LightCard'
+import { DEV_TOOLS, downloadSnapshot } from './components/snapshot'
 import { Viewer } from './components/Viewer'
 import type { ViewOptions } from './components/Viewer'
 import { DEFAULT_LIGHT } from './engine/materials'
@@ -337,6 +338,17 @@ export default function App() {
               <Toggle on={options.neighbours} onClick={() => toggle('neighbours')}>
                 {tr.neighbours}
               </Toggle>
+            )}
+            {DEV_TOOLS && (
+              <button
+                type="button"
+                className="toggle dev-export"
+                title="Developer: save the model as a transparent PNG (about 4096 px on the long side; Shift-click for 8192)"
+                onClick={(e) => downloadSnapshot(`anatomy-${lesson.id}-${body}`, e.shiftKey ? 8192 : 4096)}
+              >
+                <span className="dev-tag">DEV</span>
+                Export PNG
+              </button>
             )}
           </div>
           <div className="stage-corner">

@@ -1,4 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { DEV_TOOLS, bindSnapshot } from './snapshot'
 import type { ThreeEvent } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'react'
 import type { CSSProperties } from 'react'
@@ -87,12 +88,23 @@ export function Viewer(props: ViewerProps) {
         {props.light.on && <CastShadows />}
         <RigModel {...props} store={store} />
         <LabelProjector store={store} center={props.view.target} />
+        {DEV_TOOLS && <SnapshotBinder />}
       </Canvas>
       <LabelLayer store={store} groups={shown} visible={options.labels && options.muscles} focus={focus} onSelect={onSelect} />
       <ViewGizmo store={viewStore} text={props.gizmo} onHome={props.onHome} />
       <ShortcutTips text={props.shortcuts} />
     </div>
   )
+}
+
+/** Lets the developer export button (see snapshot.ts) draw this view. */
+function SnapshotBinder() {
+  const get = useThree((s) => s.get)
+  useEffect(() => {
+    bindSnapshot(get)
+    return () => bindSnapshot(null)
+  }, [get])
+  return null
 }
 
 /* ───────────────────────── camera ───────────────────────── */

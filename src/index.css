@@ -340,6 +340,20 @@ input:focus-visible {
   box-shadow: inset 0 0 0 2px var(--surface);
 }
 
+/* developer export button: dashed, so it never passes for part of the lesson */
+.dev-export {
+  border-style: dashed;
+}
+
+.dev-tag {
+  padding: 0 5px;
+  font: 700 10px/16px var(--display);
+  letter-spacing: 0.04em;
+  color: var(--surface);
+  background: var(--ink);
+  border-radius: 4px;
+}
+
 /* ───────── stage overlays ───────── */
 
 /* left-aligned, so the view gizmo has the top-right corner to itself */
