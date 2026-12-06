@@ -69,7 +69,8 @@ export interface UiText {
   lightHint: string
   lightPad: string
   lightDepth: string
-  lightFlat: string
+  lightSoft: string
+  lightMedium: string
   lightDeep: string
   lightLock: string
   lightLockHint: string
@@ -80,8 +81,6 @@ export interface UiText {
   flatColours: Record<'blue' | 'teal' | 'green' | 'peach' | 'pink' | 'violet', string>
   lightPlaster: string
   lightColour: string
-  valuesTitle: string
-  values: { highlight: string; light: string; halftone: string; core: string; reflected: string; cast: string }
   where: string
   drawItAs: string
   watch: string
@@ -165,8 +164,9 @@ const en: UiText = {
   lightHint: 'A plaster cast under one lamp',
   lightPad: 'Light direction',
   lightDepth: 'Shadow depth',
-  lightFlat: 'soft',
-  lightDeep: 'deep',
+  lightSoft: 'Soft',
+  lightMedium: 'Medium',
+  lightDeep: 'Deep',
   lightLock: 'Lock light',
   lightLockHint: 'The lamp stays put when you turn the model',
   lightLook: 'Look',
@@ -181,15 +181,6 @@ const en: UiText = {
   flatColours: { blue: 'Blue', teal: 'Teal', green: 'Green', peach: 'Peach', pink: 'Pink', violet: 'Violet' },
   lightPlaster: 'Plaster',
   lightColour: 'Colour',
-  valuesTitle: 'Read the values',
-  values: {
-    highlight: 'Highlight',
-    light: 'Light',
-    halftone: 'Halftone',
-    core: 'Core shadow',
-    reflected: 'Reflected light',
-    cast: 'Cast shadow',
-  },
   where: 'Where',
   drawItAs: 'Draw it as',
   watch: 'Watch',

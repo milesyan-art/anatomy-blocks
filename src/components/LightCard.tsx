@@ -17,17 +17,14 @@ const PRESETS: { id: string; set: Partial<LightSetting> }[] = [
   { id: "Rim", set: { x: -0.6, y: 0.45, behind: true } },
 ];
 
-/** The value structure of a cast under one lamp - the swatches match the shader. */
-const VALUES: { id: keyof UiText["values"]; tone: string }[] = [
-  { id: "highlight", tone: "#fbfaf6" },
-  { id: "light", tone: "#e4e0d8" },
-  { id: "halftone", tone: "#b3afa7" },
-  { id: "core", tone: "#55524d" },
-  { id: "reflected", tone: "#86827b" },
-  { id: "cast", tone: "#625f59" },
-];
-
 const LOOKS: Look[] = ["shaded", "toned", "manga", "flat"];
+
+/** Shadow depth comes in three steps: a soft, flat lamp up to a hard one with deep shadows. */
+const DEPTHS = [
+  { id: "lightSoft", depth: 0.35 },
+  { id: "lightMedium", depth: 0.65 },
+  { id: "lightDeep", depth: 0.9 },
+] as const;
 const FLATS = Object.keys(FLAT_COLOURS) as FlatColour[];
 
 const STEPS: Record<string, [number, number]> = {
@@ -58,6 +55,10 @@ export function LightCard({
 }) {
   const set = (patch: Partial<LightSetting>) =>
     onChange({ ...light, ...patch });
+  // the step nearest the current depth is the one shown as chosen
+  const nearestDepth = DEPTHS.reduce((a, b) =>
+    Math.abs(b.depth - light.depth) < Math.abs(a.depth - light.depth) ? b : a,
+  ).id;
 
   // a locked lamp moves across the ball as you turn the model, so read where it is now
   const live = useSyncExternalStore(lampViewStore.subscribe, lampViewStore.get);
@@ -216,40 +217,25 @@ export function LightCard({
             </div>
           )}
 
-          <label className="slider">
+          <div className="slider">
             <span className="slider-head">
               <span>{tr.lightDepth}</span>
             </span>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={1}
-              value={Math.round(light.depth * 100)}
-              style={{ "--pct": `${light.depth * 100}%` } as CSSProperties}
-              onChange={(e) => set({ depth: Number(e.target.value) / 100 })}
-            />
-            <span className="slider-ends">
-              <span>{tr.lightFlat}</span>
-              <span>{tr.lightDeep}</span>
-            </span>
-          </label>
-
-          <div className="value-key">
-            <span className="value-key-title">{tr.valuesTitle}</span>
-            <ul>
-              {VALUES.map((v) => (
-                <li key={v.id}>
-                  <span
-                    className="value-swatch"
-                    style={{ background: v.tone }}
-                    aria-hidden="true"
-                  />
-                  {tr.values[v.id]}
-                </li>
+            <div className="segmented" role="group" aria-label={tr.lightDepth}>
+              {DEPTHS.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  className={nearestDepth === d.id ? "is-on" : ""}
+                  aria-pressed={nearestDepth === d.id}
+                  onClick={() => set({ depth: d.depth })}
+                >
+                  {tr[d.id]}
+                </button>
               ))}
-            </ul>
+            </div>
           </div>
+
         </div>
       )}
     </div>
