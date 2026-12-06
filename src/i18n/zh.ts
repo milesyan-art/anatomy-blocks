@@ -58,8 +58,6 @@ const ui: UiText = {
   tips: '绘画提示',
   light: '光线',
   lightHint: '一盏灯下的石膏像',
-  switchOn: '开',
-  switchOff: '关',
   lightPad: '光线方向',
   lightDepth: '阴影深浅',
   lightFlat: '柔和',

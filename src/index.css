@@ -7,6 +7,20 @@
   --pink: #f0719f;
   --blue: #6fb8ec;
   --green: #a9dd78;
+  /*
+   * Colour roles. The themes at the end of this file swap these and nothing else:
+   * same layout, type and shapes in every theme.
+   */
+  --surface: #fff; /* buttons, pills, list rows */
+  --hover: var(--hover);
+  --sub: var(--sub); /* the close-up rows under a part */
+  --stage: transparent; /* under the dot grid */
+  --shadow: var(--ink); /* the hard offset shadows */
+  --on-sun: var(--ink); /* text on a --sun fill (the chosen button) */
+  --mark: var(--sun); /* the highlighter under card titles */
+  --accent: var(--sun); /* the lamp, the level mark, a focused label */
+  --on-accent: var(--ink);
+  --focus: var(--blue);
   /* the CJK names are fallbacks: Fredoka and Nunito have no Chinese glyphs */
   --cjk: 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei';
   --display: 'Fredoka', 'Nunito', var(--cjk), system-ui, sans-serif;
@@ -37,7 +51,7 @@ button {
 
 button:focus-visible,
 input:focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -65,14 +79,15 @@ input:focus-visible {
 .rail {
   padding: 18px 14px;
   overflow-y: auto;
-  border-right: 2px dashed rgb(31 42 92 / 0.22);
+  border-right: 2px dashed color-mix(in srgb, var(--ink) 22%, transparent);
 }
 
 .stage {
   position: relative;
   min-width: 0;
   min-height: 0;
-  background-image: radial-gradient(rgb(31 42 92 / 0.1) 1.2px, transparent 1.4px);
+  background-color: var(--stage);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 10%, transparent) 1.2px, transparent 1.4px);
   background-size: 22px 22px;
 }
 
@@ -88,7 +103,7 @@ input:focus-visible {
   gap: 14px;
   padding: 16px 18px 28px 14px;
   overflow-y: auto;
-  border-left: 2px dashed rgb(31 42 92 / 0.22);
+  border-left: 2px dashed color-mix(in srgb, var(--ink) 22%, transparent);
 }
 
 /* ───────── brand + part picker ───────── */
@@ -142,10 +157,10 @@ input:focus-visible {
   grid-template-columns: 1fr 1fr;
   margin-bottom: 10px;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--ink);
   border-radius: 999px;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: 2px 2px 0 var(--shadow);
 }
 
 .body-switch button {
@@ -162,6 +177,7 @@ input:focus-visible {
 
 .body-switch button.is-on {
   font-weight: 600;
+  color: var(--on-sun);
   background: var(--sun);
 }
 
@@ -190,10 +206,10 @@ input:focus-visible {
 .parts-group {
   display: grid;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--ink);
   border-radius: 12px;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: 2px 2px 0 var(--shadow);
 }
 
 .parts-group + .parts-group {
@@ -211,10 +227,11 @@ input:focus-visible {
 }
 
 .part:hover {
-  background: #fff6cf;
+  background: var(--hover);
 }
 
 .part.is-on {
+  color: var(--on-sun);
   background: var(--sun);
   font-weight: 600;
 }
@@ -226,8 +243,8 @@ input:focus-visible {
 
 .parts-sub {
   display: grid;
-  background: #f8f7f3;
-  border-top: 1.5px solid rgb(31 42 92 / 0.16);
+  background: var(--sub);
+  border-top: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent);
 }
 
 .part-sub {
@@ -245,7 +262,7 @@ input:focus-visible {
 }
 
 .part-sub + .part-sub {
-  border-top: 1.5px solid rgb(31 42 92 / 0.1);
+  border-top: 1.5px solid color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 /* a small ring in front of each close-up; it fills in when that one is open */
@@ -263,18 +280,18 @@ input:focus-visible {
 }
 
 .part-sub.is-on::before {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--on-sun);
+  border-color: var(--on-sun);
 }
 
 .part-sub:hover {
   color: var(--ink);
-  background: #fff6cf;
+  background: var(--hover);
 }
 
 .part-sub.is-on {
   font-weight: 600;
-  color: var(--ink);
+  color: var(--on-sun);
   background: var(--sun);
 }
 
@@ -288,10 +305,10 @@ input:focus-visible {
   padding: 4px 12px;
   font: 500 13.5px var(--display);
   white-space: nowrap;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--ink);
   border-radius: 999px;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: 2px 2px 0 var(--shadow);
   cursor: pointer;
   transition:
     transform 0.08s,
@@ -301,13 +318,13 @@ input:focus-visible {
 
 .chip:hover,
 .toggle:hover {
-  background: #fff6cf;
+  background: var(--hover);
 }
 
 .chip:active,
 .toggle:active {
   transform: translate(2px, 2px);
-  box-shadow: 0 0 0 var(--ink);
+  box-shadow: 0 0 0 var(--shadow);
 }
 
 .toggle-box {
@@ -315,12 +332,12 @@ input:focus-visible {
   height: 13px;
   border: 2px solid var(--ink);
   border-radius: 4px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .toggle.is-on .toggle-box {
   background: var(--sun);
-  box-shadow: inset 0 0 0 2px #fff;
+  box-shadow: inset 0 0 0 2px var(--surface);
 }
 
 /* ───────── stage overlays ───────── */
@@ -408,10 +425,8 @@ input:focus-visible {
   color: var(--ink-soft);
   appearance: none;
   -webkit-appearance: none;
-  background: rgb(255 255 255 / 0.7)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235d668c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-    no-repeat right 9px center / 9px;
-  border: 1.5px solid rgb(31 42 92 / 0.28);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--ink) 28%, transparent);
   border-radius: 999px;
   cursor: pointer;
 }
@@ -419,24 +434,32 @@ input:focus-visible {
 .lang-pick select:hover,
 .lang-pick select:focus-visible {
   color: var(--ink);
-  background-color: #fff;
+  background-color: var(--surface);
   border-color: var(--ink);
+}
+
+/* the arrow: a mask, so it takes the text colour in every theme */
+.lang-pick::after {
+  content: '';
+  position: absolute;
+  right: 9px;
+  width: 9px;
+  height: 6px;
+  background: var(--ink-soft);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+}
+
+.lang-pick:hover::after,
+.lang-pick:focus-within::after {
+  background: var(--ink);
 }
 
 /* the theme picker: same pill as the language, with a half-filled circle */
 .lang-pick svg .theme-pick-half {
   fill: var(--ink-soft);
   stroke: none;
-}
-
-/* bits only the light and dark themes show */
-.brand-dot,
-.switch-state {
-  display: none;
-}
-
-.switch-wrap {
-  display: contents;
 }
 
 /* ───────── view gizmo ───────── */
@@ -460,13 +483,13 @@ input:focus-visible {
 
 .gizmo [tabindex]:focus-visible circle,
 .gizmo .gizmo-arc-hit:focus-visible {
-  stroke: var(--blue);
+  stroke: var(--focus);
 }
 
 /* the ball: a flat filled circle */
 .gizmo-ball {
-  fill: rgb(253 252 247 / 0.85);
-  stroke: rgb(31 42 92 / 0.35);
+  fill: color-mix(in srgb, var(--card) 85%, transparent);
+  stroke: color-mix(in srgb, var(--ink) 35%, transparent);
   stroke-width: 1.5;
   cursor: grab;
   transition: fill 0.12s, stroke 0.12s;
@@ -517,14 +540,14 @@ input:focus-visible {
 /* the ring and the tilt arc: a steering wheel that turns with the picture */
 .gizmo-ring {
   fill: none;
-  stroke: rgb(31 42 92 / 0.22);
+  stroke: color-mix(in srgb, var(--ink) 22%, transparent);
   stroke-width: 1.5;
   pointer-events: none;
 }
 
 .gizmo-tick,
 .gizmo-grip {
-  stroke: rgb(31 42 92 / 0.5);
+  stroke: color-mix(in srgb, var(--ink) 50%, transparent);
   stroke-width: 1.8;
   stroke-linecap: round;
   pointer-events: none;
@@ -537,7 +560,7 @@ input:focus-visible {
 
 .gizmo-arc {
   fill: none;
-  stroke: rgb(31 42 92 / 0.16);
+  stroke: color-mix(in srgb, var(--ink) 16%, transparent);
   stroke-width: 11;
   stroke-linecap: round;
   pointer-events: none;
@@ -546,7 +569,7 @@ input:focus-visible {
 
 .gizmo-tilt:hover .gizmo-arc,
 .gizmo-tilt[data-on] .gizmo-arc {
-  stroke: rgb(255 216 77 / 0.95);
+  stroke: color-mix(in srgb, var(--accent) 95%, transparent);
 }
 
 .gizmo-arc-edge {
@@ -593,7 +616,7 @@ input:focus-visible {
 
 .gizmo-end:hover circle,
 .gizmo-home:hover circle {
-  fill: #fff6cf;
+  fill: var(--hover);
 }
 
 /* level mark: fixed to the screen; turns yellow and becomes a button once tilted */
@@ -615,7 +638,7 @@ input:focus-visible {
 }
 
 .gizmo-level[data-off] path {
-  fill: var(--sun);
+  fill: var(--accent);
   stroke: var(--ink);
 }
 
@@ -666,12 +689,13 @@ input:focus-visible {
   background: var(--card);
   border: 2px solid var(--ink);
   border-radius: 50%;
-  box-shadow: 1.5px 1.5px 0 var(--ink);
+  box-shadow: 1.5px 1.5px 0 var(--shadow);
   cursor: pointer;
 }
 
 .shortcuts-button:hover,
 .shortcuts-button.is-on {
+  color: var(--on-sun);
   background: var(--sun);
 }
 
@@ -684,7 +708,7 @@ input:focus-visible {
   background: var(--card);
   border: 2px solid var(--ink);
   border-radius: 14px;
-  box-shadow: 3px 3px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--shadow);
 }
 
 .shortcuts-card h3 {
@@ -720,7 +744,7 @@ input:focus-visible {
   padding: 0 6px;
   font: 600 11.5px/1.6 var(--display);
   color: var(--ink);
-  background: #fff;
+  background: var(--surface);
   border: 1.5px solid var(--ink-soft);
   border-bottom-width: 2.5px;
   border-radius: 6px;
@@ -780,7 +804,7 @@ input:focus-visible {
   padding: 2px 10px 2px 7px;
   font: 500 13px var(--display);
   white-space: nowrap;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--ink);
   border-radius: 999px;
   cursor: pointer;
@@ -799,7 +823,8 @@ input:focus-visible {
 }
 
 .label-pill.is-focus {
-  background: var(--sun);
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 .label-pill.faded {
@@ -813,7 +838,7 @@ input:focus-visible {
   background: var(--card);
   border: 2px solid var(--ink);
   border-radius: 16px;
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 4px 4px 0 var(--shadow);
 }
 
 .card h3 {
@@ -821,7 +846,7 @@ input:focus-visible {
   margin: 0 0 10px;
   padding: 0 4px;
   font: 600 15px var(--display);
-  background: linear-gradient(transparent 58%, var(--sun) 58%);
+  background: linear-gradient(transparent 58%, var(--mark) 58%);
 }
 
 .intro .eyebrow {
@@ -868,7 +893,7 @@ input:focus-visible {
   margin: 0;
   appearance: none;
   -webkit-appearance: none;
-  background: linear-gradient(to right, var(--sun) var(--pct), #fff var(--pct));
+  background: linear-gradient(to right, var(--sun) var(--pct), var(--surface) var(--pct));
   border: 2px solid var(--ink);
   border-radius: 999px;
   cursor: pointer;
@@ -879,20 +904,20 @@ input:focus-visible {
   height: 24px;
   appearance: none;
   -webkit-appearance: none;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--ink);
   border-radius: 50%;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: 2px 2px 0 var(--shadow);
   cursor: grab;
 }
 
 .slider input[type='range']::-moz-range-thumb {
   width: 20px;
   height: 20px;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--ink);
   border-radius: 50%;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: 2px 2px 0 var(--shadow);
   cursor: grab;
 }
 
@@ -944,10 +969,10 @@ input:focus-visible {
   width: 50px;
   height: 28px;
   padding: 0;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--ink);
   border-radius: 999px;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: 2px 2px 0 var(--shadow);
   cursor: pointer;
   transition: background 0.15s;
 }
@@ -962,7 +987,7 @@ input:focus-visible {
   left: 3px;
   width: 18px;
   height: 18px;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--ink);
   border-radius: 50%;
   transition: transform 0.15s;
@@ -995,7 +1020,7 @@ input:focus-visible {
   );
   border: 2px solid var(--ink);
   border-radius: 50%;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: 2px 2px 0 var(--shadow);
   cursor: grab;
   touch-action: none;
 }
@@ -1020,7 +1045,7 @@ input:focus-visible {
   top: var(--ly);
   width: 20px;
   height: 20px;
-  background: var(--sun);
+  background: var(--accent);
   border: 2px solid var(--ink);
   border-radius: 50%;
   transform: translate(-50%, -50%);
@@ -1067,7 +1092,7 @@ input:focus-visible {
 
 .light-pad.is-locked .light-sun {
   /* a locked lamp: the sun gets a ring, like a pin */
-  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink);
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink);
 }
 
 /* plaster / colour */
@@ -1078,7 +1103,7 @@ input:focus-visible {
   grid-auto-flow: column;
   margin-bottom: 14px;
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--ink);
   border-radius: 999px;
 }
@@ -1097,6 +1122,7 @@ input:focus-visible {
 
 .segmented button.is-on {
   font-weight: 600;
+  color: var(--on-sun);
   background: var(--sun);
 }
 
@@ -1178,13 +1204,13 @@ input:focus-visible {
 
 .block {
   overflow: hidden;
-  background: #fff;
+  background: var(--surface);
   border: 2px solid var(--ink);
   border-radius: 12px;
 }
 
 .block.is-open {
-  background: color-mix(in srgb, var(--chip) 16%, #fff);
+  background: color-mix(in srgb, var(--chip) 16%, var(--surface));
 }
 
 .block-head {
@@ -1201,7 +1227,7 @@ input:focus-visible {
 }
 
 .block-head:hover {
-  background: color-mix(in srgb, var(--chip) 22%, #fff);
+  background: color-mix(in srgb, var(--chip) 22%, var(--surface));
 }
 
 .swatch {
@@ -1301,7 +1327,7 @@ input:focus-visible {
     padding: 10px 14px;
     overflow-x: auto;
     border-right: 0;
-    border-bottom: 2px dashed rgb(31 42 92 / 0.22);
+    border-bottom: 2px dashed color-mix(in srgb, var(--ink) 22%, transparent);
   }
 
   .brand {
@@ -1336,7 +1362,7 @@ input:focus-visible {
   .parts-sub {
     display: flex;
     border-top: 0;
-    border-left: 1.5px solid rgb(31 42 92 / 0.16);
+    border-left: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent);
   }
 
   .part-sub {
@@ -1349,7 +1375,7 @@ input:focus-visible {
 
   .part-sub + .part-sub {
     border-top: 0;
-    border-left: 1.5px solid rgb(31 42 92 / 0.1);
+    border-left: 1.5px solid color-mix(in srgb, var(--ink) 10%, transparent);
   }
 
   .part {
@@ -1404,7 +1430,7 @@ input:focus-visible {
     padding: 16px 18px 28px 14px;
     overflow: visible;
     border-left: 0;
-    border-top: 2px dashed rgb(31 42 92 / 0.22);
+    border-top: 2px dashed color-mix(in srgb, var(--ink) 22%, transparent);
   }
 }
 
@@ -1414,741 +1440,61 @@ input:focus-visible {
   }
 }
 
-/* ═════════════════ light and dark themes ═════════════════ */
-
-/*
- * The default theme above is the playful, coloured one. Light and dark share a
- * black-and-white look - heavy outlines, hard shadows, condensed caps for headings
- * and one orange point colour - and differ only in these tokens.
- *
- * Every rule below starts with :where(.mono), which adds nothing to specificity,
- * so it overrides the default rule it sits on top of (it comes later) while state
- * rules like .stage.is-studio still win. The gizmo and the labels on the model keep
- * their shape; they only pick up the theme's colours.
- */
-[data-theme='light'] {
-  --bg: #f3f3f1;
-  --surface: #ffffff;
-  --fg: #111111;
-  --muted: #5a5a5a;
-  --hair: #e3e3e0;
-  --shadow: #111111;
-  --stage: #ffffff;
-  --track: #e4e4e0;
-  --hover: #f3f3f1;
-  color-scheme: light;
-}
-
-[data-theme='dark'] {
-  --bg: #0d0d0d;
-  --surface: #191919;
-  --fg: #f3f3f1;
-  --muted: #a6a6a6;
-  --hair: #2e2e2e;
-  --shadow: #3a3a3a;
-  --stage: #141414;
-  --track: #2c2c2c;
-  --hover: #222222;
-  color-scheme: dark;
-}
-
-.mono {
-  --point: #ff5400;
-  --bw: 2px;
-  --sh: 4px 4px 0 var(--shadow);
-  --sh-lg: 6px 6px 0 var(--shadow);
-  --heading: 'Big Shoulders Display', var(--cjk), system-ui, sans-serif;
-  --text: 'DM Sans', var(--cjk), system-ui, sans-serif;
-  /* the default theme's names, pointed at this theme's colours */
-  --ink: var(--fg);
-  --ink-soft: var(--muted);
-  --card: var(--surface);
-  --paper: var(--bg);
-  --sun: var(--point);
-  --blue: var(--point);
-  /* small UI text is plain sans here; headings use --heading */
-  --display: var(--text);
-
-  font-family: var(--text);
-  color: var(--fg);
-  background: var(--bg);
-}
-
-/* ── layout: three columns with room between, the stage a card of its own ── */
-
-@media (min-width: 961px) {
-  :where(.mono) .app {
-    grid-template-columns: calc(252px * var(--side-scale)) minmax(0, 1fr) calc(360px * var(--side-scale));
-    gap: 20px;
-    padding: 20px;
-  }
-
-  /* the right and bottom padding leave room for the cards' hard shadows */
-  :where(.mono) .rail {
-    padding: 2px 8px 10px 2px;
-    border-right: 0;
-  }
-
-  :where(.mono) .panel {
-    gap: 18px;
-    padding: 2px 8px 10px 2px;
-    border-left: 0;
-  }
-}
-
-:where(.mono) .stage {
-  overflow: hidden;
-  background: var(--stage);
-  border: var(--bw) solid var(--fg);
-  border-radius: 28px;
-  box-shadow: var(--sh-lg);
-}
-
-/* ── brand ── */
-
-:where(.mono) .brand {
-  display: block;
-  margin-bottom: 20px;
-}
-
-:where(.mono) .brand-mark {
-  display: none;
-}
-
-:where(.mono) .brand h1 {
-  font: 900 52px/0.86 var(--heading);
-  letter-spacing: -0.5px;
-  text-transform: uppercase;
-}
-
-:where(.mono) .brand-dot {
-  display: inline;
-  color: var(--point);
-}
-
-:where(.mono) .brand p {
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-/* ── male / female, left / right: a track with the chosen one filled in ── */
-
-:where(.mono) .body-switch,
-:where(.mono) .segmented {
-  gap: 4px;
-  padding: 4px;
-  background: var(--track);
-  border: var(--bw) solid var(--fg);
-  border-radius: 999px;
-  box-shadow: none;
-}
-
-:where(.mono) .body-switch {
-  margin-bottom: 8px;
-}
-
-:where(.mono) .body-switch button,
-:where(.mono) .segmented button {
-  padding: 9px 6px;
-  font: 500 14px var(--text);
-  color: var(--muted);
-  border-radius: 999px;
-}
-
-:where(.mono) .segmented button {
-  padding: 7px 6px;
-  font-size: 13.5px;
-}
-
-:where(.mono) .body-switch button + button,
-:where(.mono) .segmented button + button {
-  border-left: 0;
-}
-
-:where(.mono) .body-switch button:hover:not(:disabled),
-:where(.mono) .segmented button:hover {
-  color: var(--fg);
-}
-
-:where(.mono) .body-switch button.is-on,
-:where(.mono) .segmented button.is-on {
-  font-weight: 700;
-  color: var(--bg);
-  background: var(--fg);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-}
-
-/* ── part picker: one card per part; the open part's card turns solid ── */
-
-:where(.mono) .parts-group {
-  background: var(--surface);
-  border: var(--bw) solid var(--fg);
-  border-radius: 18px;
-  box-shadow: var(--sh);
-}
-
-:where(.mono) .parts-group + .parts-group {
-  margin-top: 12px;
-}
-
-:where(.mono) .part {
-  padding: 11px 16px 9px;
-  font: 800 22px/1 var(--heading);
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
-  color: var(--fg);
-}
-
-:where(.mono) .part:hover {
-  background: var(--hover);
-}
-
-:where(.mono) .part.is-on,
-:where(.mono) .part.is-in {
-  font-weight: 800;
-  background: none;
-}
-
-:where(.mono) .parts-sub {
-  background: none;
-  border-top: 1px solid var(--hair);
-}
-
-:where(.mono) .part-sub {
-  gap: 10px;
-  padding: 8px 16px;
-  font: 400 14px var(--text);
-  color: var(--fg);
-}
-
-:where(.mono) .part-sub + .part-sub {
-  border-top: 1px solid var(--hair);
-}
-
-:where(.mono) .part-sub::before {
-  display: none;
-}
-
-:where(.mono) .part-sub:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-
-:where(.mono) .parts-group.is-in {
-  background: var(--fg);
-}
-
-:where(.mono) .parts-group.is-in .part,
-:where(.mono) .parts-group.is-in .part-sub {
-  color: var(--bg);
-}
-
-:where(.mono) .parts-group.is-in .parts-sub,
-:where(.mono) .parts-group.is-in .part-sub + .part-sub {
-  border-color: transparent;
-}
-
-:where(.mono) .parts-group.is-in .part-sub {
-  opacity: 0.75;
-}
-
-/* a dot marks the open close-up; the others line up with its text */
-:where(.mono) .parts-group.is-in .part-sub::before {
-  display: block;
-  width: 8px;
-  height: 8px;
-  background: transparent;
-  border: 0;
-}
-
-:where(.mono) .parts-group.is-in .part-sub.is-on {
-  font-weight: 700;
-  background: none;
-  opacity: 1;
-}
-
-:where(.mono) .parts-group.is-in .part-sub.is-on::before {
-  background: var(--point);
-}
-
-:where(.mono) .parts-group.is-in .part:hover,
-:where(.mono) .parts-group.is-in .part-sub:hover {
-  background: color-mix(in srgb, var(--bg) 14%, transparent);
-  opacity: 1;
-}
-
-/* ── buttons ── */
-
-:where(.mono) .chip {
-  padding: 6px 14px;
-  font: 500 13.5px var(--text);
-  color: var(--fg);
-  background: var(--surface);
-  border: var(--bw) solid var(--fg);
-  box-shadow: none;
-}
-
-:where(.mono) .chip:hover {
-  color: var(--bg);
-  background: var(--fg);
-}
-
-:where(.mono) .chip:active,
-:where(.mono) .toggle:active {
-  transform: translate(1px, 1px);
-}
-
-/* the four views: one track, the side you are looking from filled in */
-:where(.mono) .stage-top {
-  top: 20px;
-  left: 20px;
-  right: auto;
-  max-width: calc(100% - 200px);
-  gap: 4px;
-  padding: 4px;
-  background: var(--track);
-  border: var(--bw) solid var(--fg);
-  border-radius: 24px;
-}
-
-:where(.mono) .view-chip {
-  padding: 8px 16px;
-  font: 500 14px var(--text);
-  color: var(--muted);
-  background: transparent;
-  border: 0;
-}
-
-:where(.mono) .view-chip:hover {
-  color: var(--fg);
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-}
-
-:where(.mono) .view-chip.is-on {
-  font-weight: 700;
-  color: var(--bg);
-  background: var(--fg);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-}
-
-/* layer toggles: solid with a tick when on, outlined when off */
-:where(.mono) .toggle {
-  gap: 8px;
-  padding: 8px 16px 8px 10px;
-  font: 500 14px var(--text);
-  color: var(--muted);
-  background: var(--surface);
-  border: var(--bw) solid var(--fg);
-  box-shadow: none;
-}
-
-:where(.mono) .toggle:hover {
-  color: var(--fg);
-  background: var(--hover);
-}
-
-:where(.mono) .toggle.is-on {
-  font-weight: 700;
-  color: var(--bg);
-  background: var(--fg);
-}
-
-:where(.mono) .toggle-box {
-  position: relative;
-  flex: none;
-  width: 18px;
-  height: 18px;
-  background: transparent;
-  border: 1.5px solid var(--muted);
-  border-radius: 5px;
-}
-
-:where(.mono) .toggle.is-on .toggle-box {
-  background: var(--bg);
-  border-color: var(--bg);
-  box-shadow: none;
-}
-
-:where(.mono) .toggle.is-on .toggle-box::after {
-  content: '';
-  position: absolute;
-  inset: -1.5px;
-  background: var(--fg);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.2l2.6 2.6L13 6.4' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-}
-
-/* ── along the bottom of the stage ── */
-
-:where(.mono) .stage-bar {
-  left: 20px;
-  right: 20px;
-  bottom: 20px;
-}
-
-:where(.mono) .stage-corner {
-  gap: 8px;
-}
-
-:where(.mono) .lang-pick svg {
-  left: 12px;
-  stroke: var(--fg);
-}
-
-:where(.mono) .lang-pick svg .theme-pick-half {
-  fill: var(--fg);
-}
-
-:where(.mono) .lang-pick select {
-  padding: 8px 32px 8px 34px;
-  font: 500 14px var(--text);
-  color: var(--fg);
-  background: var(--surface);
-  border: var(--bw) solid var(--fg);
-}
-
-:where(.mono) .lang-pick select:hover,
-:where(.mono) .lang-pick select:focus-visible {
-  background: var(--hover);
-}
-
-/* the arrow, drawn in the theme's colour (a select's own background can't be) */
-:where(.mono) .lang-pick::after {
-  content: '';
-  position: absolute;
-  right: 13px;
-  width: 10px;
-  height: 7px;
-  background: var(--fg);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-  pointer-events: none;
-}
-
-/* ── gizmo, shortcut tips and labels: same shapes, the theme's colours ── */
-
-:where(.mono) .gizmo-ball {
-  fill: color-mix(in srgb, var(--surface) 85%, transparent);
-  stroke: color-mix(in srgb, var(--fg) 35%, transparent);
-}
-
-:where(.mono) .gizmo-ring {
-  stroke: color-mix(in srgb, var(--fg) 22%, transparent);
-}
-
-:where(.mono) .gizmo-tick {
-  stroke: color-mix(in srgb, var(--fg) 50%, transparent);
-}
-
-:where(.mono) .gizmo-arc {
-  stroke: color-mix(in srgb, var(--fg) 16%, transparent);
-}
-
-:where(.mono) .gizmo-end:hover circle,
-:where(.mono) .gizmo-home:hover circle {
-  fill: var(--hover);
-}
-
-:where(.mono) .shortcuts-card kbd {
-  background: var(--surface);
-}
-
-:where(.mono) .label-pill {
-  background: var(--surface);
-}
-
-:where(.mono) .label-pill.is-focus {
-  color: #111111;
-}
-
-/* ── side cards ── */
-
-:where(.mono) .card {
-  padding: 20px 22px;
-  background: var(--surface);
-  border: var(--bw) solid var(--fg);
-  border-radius: 22px;
-  box-shadow: var(--sh);
-}
-
-:where(.mono) .card h3 {
-  display: block;
-  margin: 0 0 14px;
-  padding: 0;
-  font: 800 28px/1 var(--heading);
-  text-transform: uppercase;
-  background: none;
-}
-
-/* the lesson: a solid card with a big condensed title */
-:where(.mono) .intro {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 22px;
-  color: var(--bg);
-  background: var(--fg);
-}
-
-:where(.mono) .intro .eyebrow {
-  align-self: flex-start;
-  padding: 4px 12px;
-  font: 700 12px var(--text);
-  letter-spacing: 0.06em;
-  color: var(--bg);
-  border: 1.5px solid var(--bg);
-  border-radius: 999px;
-}
-
-:where(.mono) .intro h2 {
-  margin: 0;
-  font: 900 64px/0.88 var(--heading);
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-
-:where(.mono) .intro p {
-  font-size: 15px;
-  line-height: 1.5;
-}
-
-/* sliders: a thin track, filled up to a solid knob */
-:where(.mono) .slider-head {
-  font-size: 14px;
-  font-weight: 500;
-}
-
-:where(.mono) .slider-head output {
-  font: 500 14px var(--text);
-  color: var(--fg);
-}
-
-:where(.mono) .slider input[type='range'] {
-  height: 6px;
-  margin: 9px 0;
-  background: linear-gradient(to right, var(--fg) var(--pct), var(--track) var(--pct));
-  border: 0;
-}
-
-:where(.mono) .slider input[type='range']::-webkit-slider-thumb {
-  width: 20px;
-  height: 20px;
-  background: var(--fg);
-  border: 0;
-  box-shadow: 0 0 0 3px var(--surface);
-}
-
-:where(.mono) .slider input[type='range']::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
-  background: var(--fg);
-  border: 0;
-  box-shadow: 0 0 0 3px var(--surface);
-}
-
-/* light */
-:where(.mono) .light-head h3 {
-  margin-bottom: 6px;
-}
-
-:where(.mono) .light-hint {
-  font-size: 13px;
-}
-
-:where(.mono) .switch-wrap {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 10px;
-}
-
-:where(.mono) .switch-state {
-  display: inline;
-  font: 700 13px var(--text);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-:where(.mono) .switch {
-  width: 60px;
-  height: 34px;
-  background: var(--track);
-  border: var(--bw) solid var(--fg);
-  box-shadow: none;
-}
-
-:where(.mono) .switch.is-on {
-  background: var(--fg);
-}
-
-:where(.mono) .switch-knob {
-  top: 2px;
-  left: 2px;
-  width: 26px;
-  height: 26px;
-  background: var(--surface);
-  border: var(--bw) solid var(--fg);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
-}
-
-:where(.mono) .switch.is-on .switch-knob {
-  transform: translateX(26px);
-}
-
-:where(.mono) .light-presets .chip {
-  padding: 4px 10px;
-  font-size: 12.5px;
-}
-
-:where(.mono) .lock-toggle {
-  padding: 8px 12px;
-  border-radius: 14px;
-}
-
-:where(.mono) .lock-hint {
-  font-family: var(--text);
-}
-
-:where(.mono) .toggle.is-on .lock-hint {
-  color: color-mix(in srgb, var(--bg) 72%, transparent);
-}
-
-:where(.mono) .value-key-title {
-  font-family: var(--text);
-}
-
-/* muscle list */
-:where(.mono) .blocks {
-  gap: 10px;
-}
-
-:where(.mono) .block {
-  background: transparent;
-  border: 1.5px solid var(--hair);
-  border-radius: 14px;
-}
-
-:where(.mono) .block.is-open {
-  background: color-mix(in srgb, var(--chip) 10%, var(--surface));
-  border-color: var(--fg);
-}
-
-:where(.mono) .block-head {
-  grid-template-columns: 18px 1fr;
-  column-gap: 12px;
-  padding: 10px 12px;
-}
-
-:where(.mono) .block-head:hover {
-  background: color-mix(in srgb, var(--chip) 12%, var(--surface));
-}
-
-:where(.mono) .swatch {
-  width: 18px;
-  height: 18px;
-  border: 2px solid color-mix(in srgb, var(--chip) 62%, #000000);
-  border-radius: 5px;
-}
-
-:where(.mono) .block-name {
-  font: 700 15px/1.2 var(--text);
-}
-
-:where(.mono) .block-body {
-  padding: 0 12px 12px 42px;
-}
-
-:where(.mono) .block-body dt {
-  font-family: var(--text);
-}
-
-/* tips */
-:where(.mono) .tips li:nth-child(n)::before {
-  top: 0.55em;
-  width: 7px;
-  height: 7px;
-  background: var(--fg);
-  border: 0;
-  border-radius: 50%;
-  transform: none;
-}
-
-/* ── narrow screens ── */
-
-@media (max-width: 960px) {
-  :where(.mono) .rail {
-    padding: 12px 14px;
-    border-bottom: 0;
-  }
-
-  :where(.mono) .brand h1 {
-    font-size: 30px;
-    line-height: 1;
-  }
-
-  :where(.mono) .body-switch {
-    margin: 0;
-  }
-
-  :where(.mono) .body-switch button {
-    padding: 7px 14px;
-  }
-
-  :where(.mono) .parts-group + .parts-group {
-    margin-top: 0;
-  }
-
-  :where(.mono) .part {
-    font-size: 18px;
-  }
-
-  :where(.mono) .parts-sub {
-    border-top: 0;
-    border-left: 1px solid var(--hair);
-  }
-
-  :where(.mono) .part-sub + .part-sub {
-    border-top: 0;
-    border-left: 1px solid var(--hair);
-  }
-
-  :where(.mono) .parts-group.is-in .part-sub::before {
-    display: none;
-  }
-
-  :where(.mono) .stage {
-    margin: 0 12px;
-  }
-
-  :where(.mono) .stage-top {
-    top: 10px;
-    left: 10px;
-    max-width: calc(100% - 150px);
-  }
-
-  :where(.mono) .stage-bar {
-    left: 10px;
-    right: 10px;
-    bottom: 10px;
-  }
-
-  :where(.mono) .panel {
-    padding: 18px 14px 28px;
-    border-top: 0;
-  }
-}
-
 /* phones: the theme and language pills go above the toggles, so the toggles get the full width */
 @media (max-width: 600px) {
   .stage-bar {
     flex-direction: column-reverse;
     align-items: flex-start;
   }
+}
 
-  :where(.mono) .lang-pick select {
-    padding: 5px 26px 5px 30px;
-    font-size: 13px;
-  }
+/* ═════════════════ colour themes ═════════════════ */
+
+/*
+ * Dark and light only swap colours: every component, size and font stays the
+ * default one. The chosen button (--sun) is filled with the text colour, the way
+ * a black-and-white page marks it, and orange is the one accent.
+ */
+[data-theme='light'] {
+  --paper: #f3f3f1;
+  --card: #ffffff;
+  --surface: #ffffff;
+  --ink: #111111;
+  --ink-soft: #5a5a5a;
+  --hover: #ebebe8;
+  --sub: #f7f7f5;
+  --stage: #ffffff;
+  --shadow: #111111;
+  --sun: #111111;
+  --on-sun: #ffffff;
+  --mark: rgb(255 84 0 / 0.35);
+  --accent: #ff5400;
+  --on-accent: #111111;
+  --focus: #ff5400;
+  --pink: #ff5400;
+  --blue: #c9c9c5;
+  --green: #ffffff;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --paper: #0d0d0d;
+  --card: #191919;
+  --surface: #191919;
+  --ink: #f3f3f1;
+  --ink-soft: #a6a6a6;
+  --hover: #262626;
+  --sub: #141414;
+  --stage: #141414;
+  --shadow: #3a3a3a;
+  --sun: #f3f3f1;
+  --on-sun: #0d0d0d;
+  --mark: rgb(255 84 0 / 0.45);
+  --accent: #ff5400;
+  --on-accent: #111111;
+  --focus: #ff5400;
+  --pink: #ff5400;
+  --blue: #5a5a5a;
+  --green: #2c2c2c;
+  color-scheme: dark;
 }

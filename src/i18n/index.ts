@@ -67,8 +67,6 @@ export interface UiText {
   tips: string
   light: string
   lightHint: string
-  switchOn: string
-  switchOff: string
   lightPad: string
   lightDepth: string
   lightFlat: string
@@ -163,8 +161,6 @@ const en: UiText = {
   tips: 'Drawing tips',
   light: 'Light',
   lightHint: 'A plaster cast under one lamp',
-  switchOn: 'On',
-  switchOff: 'Off',
   lightPad: 'Light direction',
   lightDepth: 'Shadow depth',
   lightFlat: 'soft',

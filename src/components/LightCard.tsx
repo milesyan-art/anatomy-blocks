@@ -100,21 +100,16 @@ export function LightCard({
           <h3>{tr.light}</h3>
           <p className="light-hint">{tr.lightHint}</p>
         </div>
-        <span className="switch-wrap">
-          <span className="switch-state" aria-hidden="true">
-            {light.on ? tr.switchOn : tr.switchOff}
-          </span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={light.on}
-            aria-label={tr.light}
-            className={`switch${light.on ? " is-on" : ""}`}
-            onClick={() => set({ on: !light.on })}
-          >
-            <span className="switch-knob" aria-hidden="true" />
-          </button>
-        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={light.on}
+          aria-label={tr.light}
+          className={`switch${light.on ? " is-on" : ""}`}
+          onClick={() => set({ on: !light.on })}
+        >
+          <span className="switch-knob" aria-hidden="true" />
+        </button>
       </div>
 
       {light.on && (
