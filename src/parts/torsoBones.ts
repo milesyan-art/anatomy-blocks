@@ -1,6 +1,6 @@
-import { bar, brick, egg, fuse, mirrored, rod, sculpted, slab, squash } from '../engine/sdf'
+import { bar, brick, egg, fuse, mirrored, ring, rod, sculpted, slab, squash } from '../engine/sdf'
 import type { Shape } from '../engine/sdf'
-import type { SolidDef, Vec3 } from '../engine/types'
+import type { MeshRef, SolidDef, Vec3 } from '../engine/types'
 
 /*
  * The bones of the trunk, sculpted like the pelvis and the leg.
@@ -10,6 +10,7 @@ import type { SolidDef, Vec3 } from '../engine/types'
  *              (frame 'ribs'). The ribs slope down from the spine; the cartilages of the
  *              lower ones climb back up to the breastbone and close the arch under it.
  *   lumbar     five separate vertebrae, each riding its own share of the waist bend
+ *   neck       seven vertebrae up under the skull, the atlas and axis at the top
  *   collarbone an S-curved strut (frames 'clavL' / 'clavR')
  *   blade      the shoulder blade: a thin triangle with its ridge (spine), the shelf
  *              over the joint (acromion), the hook in front (coracoid) and the socket
@@ -170,6 +171,57 @@ function lumbarShape(y: number): Shape {
   )
 }
 
+/* ───────────────────────── neck ───────────────────────── */
+
+/*
+ * The seven neck vertebrae, from the top of the chest spine up under the skull: small
+ * blocks stacked in a gentle forward curve. The lowest (C7) has the long spine you can
+ * feel at the base of the neck; the top two are the peg (axis, C2) and the ring (atlas,
+ * C1) the head turns on.  y, z of each body, and how far back its spine reaches.
+ */
+const NECK: [number, number, number][] = [
+  [5.36, -0.44, -0.84], // C7
+  [5.56, -0.38, -0.66], // C6
+  [5.75, -0.33, -0.6], // C5
+  [5.94, -0.3, -0.58], // C4
+  [6.12, -0.29, -0.58], // C3
+]
+
+/** One of the five lower neck vertebrae: a small body, its spine and its two side wings. */
+function cervicalShape(i: number): Shape {
+  const [y, z, back] = NECK[i]
+  return mirrored(
+    fuse(0.03, [
+      egg([0, y, z], [0.15 - 0.008 * i, 0.075, 0.12]),
+      bar([0, y, z - 0.1], [0, y - 0.07 - (i === 0 ? 0.08 : 0), back], 0.035, 0.03),
+      bar([0.08, y, z - 0.04], [0.24, y + 0.01, z - 0.04], 0.03, 0.025),
+    ]),
+  )
+}
+
+/** The axis (C2), with its peg pointing up through the ring above and its heavy spine. */
+function axisShape(): Shape {
+  return mirrored(
+    fuse(0.03, [
+      egg([0, 6.3, -0.29], [0.13, 0.1, 0.11]),
+      bar([0, 6.3, -0.28], [0, 6.48, -0.27], 0.045, 0.035),
+      bar([0, 6.28, -0.38], [0, 6.2, -0.62], 0.05, 0.04),
+      bar([0.07, 6.3, -0.31], [0.2, 6.31, -0.33], 0.03, 0.025),
+    ]),
+  )
+}
+
+/** The atlas (C1): a ring with two thick sides and wide wings; the skull rests on it. */
+function atlasShape(): Shape {
+  return mirrored(
+    fuse(0.03, [
+      ring([0, 6.5, -0.33], [0, 1, 0], 0.16, 0.035),
+      egg([0.15, 6.5, -0.3], [0.06, 0.05, 0.07]),
+      bar([0.15, 6.5, -0.32], [0.3, 6.5, -0.33], 0.04, 0.035),
+    ]),
+  )
+}
+
 /* ───────────────────────── shoulder ───────────────────────── */
 
 function clavicleShape(): Shape {
@@ -241,6 +293,17 @@ const ribCageMesh = sculpted('ribcage', { field: () => ribCageShape().f, lo: [-1
 const lumbarMeshes = LUMBAR.map(([y]) =>
   sculpted(`lumbar/${y}`, { field: () => lumbarShape(y).f, lo: [-0.5, y - 0.2, -0.95], hi: [0.5, y + 0.2, -0.25], step: 0.016, symmetric: true }),
 )
+const neckBox = (y: number, dy: number): { lo: Vec3; hi: Vec3 } => ({ lo: [-0.4, y - dy, -0.92], hi: [0.4, y + dy, -0.12] })
+/** The neck vertebrae, top to bottom: C1 (atlas), C2 (axis), then C3 ... C7, and the height of each. */
+const NECK_PARTS: { id: string; y: number; mesh: MeshRef }[] = [
+  { id: 'C1', y: 6.5, mesh: sculpted('atlas', { field: () => atlasShape().f, ...neckBox(6.5, 0.12), step: 0.012, symmetric: true }) },
+  { id: 'C2', y: 6.3, mesh: sculpted('axis', { field: () => axisShape().f, ...neckBox(6.32, 0.25), step: 0.012, symmetric: true }) },
+  ...NECK.map(([y], i) => ({
+    id: `C${7 - i}`,
+    y,
+    mesh: sculpted(`cervical/${y}`, { field: () => cervicalShape(i).f, ...neckBox(y - 0.06, 0.2), step: 0.012, symmetric: true }),
+  })).reverse(),
+]
 const clavicleMesh = sculpted('clavicle', { field: () => clavicleShape().f, lo: [0.0, 4.8, -0.15], hi: [1.95, 5.15, 0.8], step: 0.016 })
 const scapulaMesh = sculpted('scapula', { field: () => scapulaShape().f, lo: [0.55, 3.25, -1.1], hi: [2.0, 5.08, 0.2], step: 0.016 })
 
@@ -248,5 +311,11 @@ export const ribCageSolid = (): SolidDef => ({ frame: 'ribs', mesh: ribCageMesh 
 /** The lumbar vertebrae, each on its share of the waist bend ('w@k'). */
 export const lumbarSolids = (): { id: string; solid: SolidDef }[] =>
   LUMBAR.map(([, k], i) => ({ id: `L${i + 1}`, solid: { frame: k === 0 ? 'pelvis' : `w@${k}`, mesh: lumbarMeshes[i] } }))
+/**
+ * The neck vertebrae, each on the frame `frame(y)` names for its height - the rib cage
+ * in the torso, a share of the head's turn in the posed figure.
+ */
+export const cervicalSolids = (frame: (y: number) => string = () => 'ribs'): { id: string; solid: SolidDef }[] =>
+  NECK_PARTS.map(({ id, y, mesh }) => ({ id, solid: { frame: frame(y), mesh } }))
 export const clavicleSolid = (frame: string, offset?: Vec3): SolidDef => ({ frame, mesh: clavicleMesh, offset })
 export const scapulaSolid = (frame: string, offset?: Vec3): SolidDef => ({ frame, mesh: scapulaMesh, offset })
