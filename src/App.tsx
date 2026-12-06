@@ -4,11 +4,11 @@ import { LightCard } from './components/LightCard'
 import { DEV_TOOLS, downloadSnapshot } from './components/snapshot'
 import { Viewer } from './components/Viewer'
 import type { ViewOptions } from './components/Viewer'
-import { DEFAULT_LIGHT } from './engine/materials'
+import { DEFAULT_LIGHT, backdropStyle } from './engine/materials'
 import { wrap180 } from './components/viewStore'
 import { hasSides, sideView } from './engine/mirror'
 import type { LimbSide } from './engine/mirror'
-import type { LightSetting } from './engine/materials'
+import type { LightSetting, Theme } from './engine/materials'
 import type { GroupDef, LessonDef, Pose, RigDef, ViewDef } from './engine/types'
 import { LANGS, UI, detectLang, localizeLesson, localizeRig, rememberLang } from './i18n'
 import type { Lang, UiText } from './i18n'
@@ -20,7 +20,6 @@ const DEFAULT_SIDES: NonNullable<LessonDef['sides']> = ['Front', 'Left', 'Back',
 /** Degrees the camera must be nearer to the other lesson's view before the app follows it there. */
 const FOLLOW_LEAD = 20
 
-type Theme = 'default' | 'dark' | 'light'
 const THEMES: Theme[] = ['default', 'dark', 'light']
 const THEME_KEY = 'anatomy-blocks:theme'
 /** The browser bar's colour for each theme (the page background). */
@@ -295,7 +294,10 @@ export default function App() {
         </nav>
       </aside>
 
-      <main className={`stage${light.on ? (light.look === 'shaded' ? ' is-studio' : light.look === 'sticker' ? ' is-sticker' : ' is-paper') : ''}`}>
+      <main
+        className={`stage${light.on ? ` is-lit is-${light.look}` : ''}`}
+        style={light.on ? backdropStyle(theme, light.look) : undefined}
+      >
         <Viewer
           rig={rig}
           lesson={lesson}
@@ -303,6 +305,7 @@ export default function App() {
           side={side}
           options={options}
           light={light}
+          theme={theme}
           focus={focus}
           view={sideView(view.def, rig, side)}
           viewNonce={view.nonce}

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
-import { DEFAULT_LIGHT, lampViewStore } from "../engine/materials";
-import type { LightSetting, Look } from "../engine/materials";
+import { DEFAULT_LIGHT, FLAT_COLOURS, lampViewStore } from "../engine/materials";
+import type { LightSetting, Look, FlatColour } from "../engine/materials";
 import type { UiText } from "../i18n";
 
 const PRESETS: { id: string; set: Partial<LightSetting> }[] = [
@@ -27,7 +27,8 @@ const VALUES: { id: keyof UiText["values"]; tone: string }[] = [
   { id: "cast", tone: "#625f59" },
 ];
 
-const LOOKS: Look[] = ["shaded", "paint", "manga", "sticker"];
+const LOOKS: Look[] = ["shaded", "toned", "manga", "flat"];
+const FLATS = Object.keys(FLAT_COLOURS) as FlatColour[];
 
 const STEPS: Record<string, [number, number]> = {
   ArrowLeft: [-0.1, 0],
@@ -174,8 +175,28 @@ export function LightCard({
             ))}
           </div>
 
-          {/* the sticker is always pink, so plaster vs colour does not apply */}
-          {light.look !== "sticker" && (
+          {/* the flat look has its own colour, so plaster vs colour does not apply */}
+          {light.look === "flat" ? (
+            <div
+              className="flat-swatches"
+              role="radiogroup"
+              aria-label={tr.lightFlatColour}
+            >
+              {FLATS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={light.flat === id}
+                  aria-label={tr.flatColours[id]}
+                  title={tr.flatColours[id]}
+                  className={light.flat === id ? "is-on" : ""}
+                  style={{ "--fill": FLAT_COLOURS[id].fill, "--line": FLAT_COLOURS[id].line } as CSSProperties}
+                  onClick={() => set({ flat: id })}
+                />
+              ))}
+            </div>
+          ) : (
             <div
               className="segmented"
               role="group"

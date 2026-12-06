@@ -11,6 +11,7 @@ import {
   BONE,
   BONE_INK,
   applyLight,
+  setBackdrop,
   inkOf,
   lampViewStore,
   lightInView,
@@ -21,7 +22,7 @@ import {
   setPixelRatio,
   setShadow,
 } from '../engine/materials'
-import type { LightSetting } from '../engine/materials'
+import type { LightSetting, Theme } from '../engine/materials'
 import { mirrorOf } from '../engine/mirror'
 import type { LimbSide } from '../engine/mirror'
 import { makeForm } from '../engine/sweep'
@@ -51,6 +52,8 @@ interface ViewerProps {
   side: LimbSide
   options: ViewOptions
   light: LightSetting
+  /** Colour theme: picks the backdrop the lit model sits on. */
+  theme: Theme
   /** Group to spotlight (hovered or selected). */
   focus: string | null
   view: ViewDef
@@ -84,7 +87,7 @@ export function Viewer(props: ViewerProps) {
         onPointerMissed={() => onSelect(null)}
       >
         <Orbit view={props.view} nonce={props.viewNonce} store={viewStore} onFace={props.onFace} />
-        <Lighting light={props.light} store={viewStore} />
+        <Lighting light={props.light} theme={props.theme} store={viewStore} />
         {props.light.on && <CastShadows />}
         <RigModel {...props} store={store} />
         <LabelProjector store={store} center={props.view.target} />
@@ -386,11 +389,15 @@ function levelCamera(camera: Object3D, roll: number) {
   return _level.multiplyMatrices(camera.matrixWorld, _untilt.makeRotationZ(-roll * DEG))
 }
 
-function Lighting({ light, store }: { light: LightSetting; store: ViewStore }) {
+function Lighting({ light, theme, store }: { light: LightSetting; theme: Theme; store: ViewStore }) {
   const invalidate = useThree((s) => s.invalidate)
   const camera = useThree((s) => s.camera)
   const dpr = useThree((s) => s.viewport.dpr)
   useLayoutEffect(() => setPixelRatio(dpr), [dpr])
+  useLayoutEffect(() => {
+    setBackdrop(theme)
+    invalidate()
+  }, [theme, invalidate])
   const locked = useRef(false)
 
   // the lamp is set in the picture, so tilting the view turns the light with it,
