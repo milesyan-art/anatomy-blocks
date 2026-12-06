@@ -131,7 +131,7 @@ function buildSweeps(female: boolean): SweepDef[] {
     ...middle
       .filter((d) => !cervicalIds.has(d.id))
       .map(shape)
-      .map((d) => (d.id === 'head' ? onNeck(d, [1, 1, 1, 1, 1]) : d)),
+      .map((d) => (d.id === 'head' ? onNeck(d, d.path.map(() => 1)) : d)),
     // the neck vertebrae share the head's turn, a little more at each one up
     ...cervicalSolids((y) => `neck@${neckShare(y)}`).map(({ id, solid }): SweepDef => ({ id, group: 'bone', kind: 'bone', path: [], solid })),
   ]
