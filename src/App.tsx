@@ -9,7 +9,9 @@ import { wrap180 } from './components/viewStore'
 import { hasSides, sideView } from './engine/mirror'
 import type { LimbSide } from './engine/mirror'
 import type { LightSetting, Theme } from './engine/materials'
-import type { GroupDef, LessonDef, Pose, RigDef, ViewDef } from './engine/types'
+import { blendMove } from './engine/types'
+import { DEFAULT_MOTION, motionCurve, motionPose, settle } from './engine/motion'
+import type { GroupDef, LessonDef, MoveDef, Pose, RigDef, ViewDef } from './engine/types'
 import { LANGS, UI, detectLang, localizeLesson, localizeRig, rememberLang } from './i18n'
 import type { Lang, UiText } from './i18n'
 import { LESSONS, NAV, RIG_IDS, defaultPose, getRig } from './parts'
@@ -120,8 +122,30 @@ export default function App() {
   const [light, setLight] = useState<LightSetting>(DEFAULT_LIGHT)
   const [view, setView] = useState<{ def: ViewDef; nonce: number }>({ def: lesson.view, nonce: 0 })
 
+  // where each pose lesson's own slider sits (see MoveDef); opening the lesson resets it
+  const [moveAt, setMoveAt] = useState<Record<string, number>>({})
+  // which of a pose pair is showing (see LessonDef.variants); opening the lesson resets it
+  const [variantAt, setVariantAt] = useState<Record<string, number>>({})
+  // the move playing as an animation (see motion.ts)
+  const playRaf = useRef(0)
+  const [playing, setPlaying] = useState(false)
+  const stopPlay = useCallback(() => {
+    cancelAnimationFrame(playRaf.current)
+    setPlaying(false)
+  }, [])
+  useEffect(() => () => cancelAnimationFrame(playRaf.current), [])
+
   const pickLesson = useCallback((l: LessonDef) => {
+    stopPlay()
     if (l.pose) glide(l.rig, l.pose)
+    setMoveAt((all) => {
+      const { [l.id]: _, ...rest } = all
+      return rest
+    })
+    setVariantAt((all) => {
+      const { [l.id]: _, ...rest } = all
+      return rest
+    })
     setLessonId(l.id)
     setSelected(null)
     setHovered(null)
@@ -129,7 +153,7 @@ export default function App() {
     // a new lesson starts level
     setView((v) => ({ def: { ...l.view, roll: 0 }, nonce: v.nonce + 1 }))
     window.history.replaceState(null, '', `#${l.id}`)
-  }, [glide])
+  }, [glide, stopPlay])
 
   /*
    * A lesson can have a partner that covers the other side of the same model (torso
@@ -165,6 +189,70 @@ export default function App() {
   }
 
   const glideTo = (target: Pose) => glide(rig.id, target)
+
+  // switch to another pose of a set: the model glides over to it, and an option with its own
+  // camera (an epic shot) moves the view too - leaving it brings the lesson's view back
+  const pickVariant = (i: number) => {
+    const options = lesson.variants?.options
+    const option = options?.[i]
+    if (!option) return
+    const before = options[variantAt[lesson.id] ?? 0]
+    setVariantAt((all) => ({ ...all, [lesson.id]: i }))
+    glide(rig.id, option.pose)
+    if (option.view || before?.view) setView((v) => ({ def: { ...lesson.view, ...option.view, roll: 0 }, nonce: v.nonce + 1 }))
+  }
+
+  const setMove = (t: number) => {
+    const move = lesson.move
+    if (!move) return
+    stopGlide()
+    stopPlay()
+    setMoveAt((all) => ({ ...all, [lesson.id]: t }))
+    setPoses((all) => ({ ...all, [rig.id]: { ...all[rig.id], ...blendMove(move, t) } }))
+  }
+
+  /*
+   * Play the move from its start to its end. If the slider is not at the start, the
+   * model first eases back there and holds a beat, then the move plays with its own
+   * timing, curve, anticipation, overshoot and overlapping joints.
+   */
+  const playMove = () => {
+    const move = lesson.move
+    if (!move) return
+    stopGlide()
+    cancelAnimationFrame(playRaf.current)
+    const motion = { ...DEFAULT_MOTION, ...move.motion }
+    const from = moveAt[lesson.id] ?? move.def
+    const back = from > 0.5 ? 450 : 0
+    const hold = back ? 220 : 120
+    const t0 = performance.now()
+    const id = lesson.id
+    const rigId = rig.id
+    setPlaying(true)
+    const frame = () => {
+      const el = performance.now() - t0
+      let pose: Pose
+      let shown: number
+      let done = false
+      if (el < back) {
+        shown = from * (1 - settle(el / back))
+        pose = blendMove(move, shown)
+      } else if (el < back + hold) {
+        shown = 0
+        pose = blendMove(move, 0)
+      } else {
+        const u = Math.min(1, (el - back - hold) / motion.ms)
+        pose = motionPose(move, motion, u)
+        shown = Math.min(100, Math.max(0, motionCurve(motion, u) * 100))
+        done = u >= 1
+      }
+      setMoveAt((all) => ({ ...all, [id]: shown }))
+      setPoses((all) => ({ ...all, [rigId]: { ...all[rigId], ...pose } }))
+      if (done) setPlaying(false)
+      else playRaf.current = requestAnimationFrame(frame)
+    }
+    playRaf.current = requestAnimationFrame(frame)
+  }
 
   const lookFrom = (az: number) =>
     setView((v) => ({ def: { ...lesson.view, az, el: 4 }, nonce: v.nonce + 1 }))
@@ -395,7 +483,22 @@ export default function App() {
           <p>{lesson.blurb}</p>
         </div>
 
-        <MoveCard title={tr.moveIt} rig={rig} pose={pose} onChange={setControl} onPreset={glideTo} />
+        <MoveCard
+          title={tr.moveIt}
+          rig={rig}
+          pose={pose}
+          move={lesson.move}
+          moveAt={moveAt[lesson.id] ?? lesson.move?.def ?? 0}
+          variants={lesson.variants}
+          variant={variantAt[lesson.id] ?? 0}
+          onVariant={pickVariant}
+          playing={playing}
+          playText={playing ? tr.stop : tr.play}
+          onChange={setControl}
+          onMove={setMove}
+          onPlay={playing ? stopPlay : playMove}
+          onPreset={glideTo}
+        />
 
         <LightCard light={light} tr={tr} onChange={setLight} />
 
@@ -437,19 +540,91 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
   )
 }
 
+/**
+ * The Move card. A pose lesson shows just its own move - the one action that pose is
+ * about - as a single big slider; every other lesson shows the rig's sliders and presets.
+ */
 function MoveCard({
   title,
   rig,
   pose,
+  move,
+  moveAt,
+  variants,
+  variant,
+  onVariant,
+  playing,
+  playText,
   onChange,
+  onMove,
+  onPlay,
   onPreset,
 }: {
   title: string
   rig: RigDef
   pose: Pose
+  move?: MoveDef
+  moveAt: number
+  variants?: LessonDef['variants']
+  variant: number
+  onVariant: (i: number) => void
+  playing: boolean
+  playText: string
   onChange: (id: string, value: number) => void
+  onMove: (t: number) => void
+  onPlay: () => void
   onPreset: (pose: Pose) => void
 }) {
+  if (variants) {
+    return (
+      <div className="card move">
+        <h3>{title}</h3>
+        <div className="slider">
+          <span className="slider-head">
+            <span>{variants.label}</span>
+          </span>
+          <div className="segmented" role="group" aria-label={variants.label}>
+            {variants.options.map((o, i) => (
+              <button key={o.label} type="button" className={variant === i ? 'is-on' : ''} aria-pressed={variant === i} onClick={() => onVariant(i)}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
+  if (move) {
+    return (
+      <div className="card move">
+        <h3>{title}</h3>
+        <label className="slider pose-move">
+          <span className="slider-head">
+            <span>{move.label}</span>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={moveAt}
+            style={{ '--pct': `${moveAt}%` } as CSSProperties}
+            onChange={(e) => onMove(Number(e.target.value))}
+          />
+          <span className="slider-ends">
+            <span>{move.lo}</span>
+            <span>{move.hi}</span>
+          </span>
+        </label>
+        <button type="button" className={`chip move-play${playing ? ' is-on' : ''}`} aria-pressed={playing} onClick={onPlay}>
+          <span className="move-play-icon" aria-hidden="true">
+            {playing ? '■' : '▶'}
+          </span>
+          {playText}
+        </button>
+      </div>
+    )
+  }
   return (
     <div className="card move">
       <h3>{title}</h3>

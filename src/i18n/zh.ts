@@ -54,6 +54,8 @@ const ui: UiText = {
     home: '回到初始视角',
   },
   moveIt: '动一动',
+  play: '播放',
+  stop: '停止',
   blocks: '肌肉方块',
   tips: '绘画提示',
   light: '光线',
@@ -590,18 +592,20 @@ Object.assign(content.lessons, {
       '把它当作参照：每个姿势里，问问自己三大块中哪一块动了。',
     ],
   },
-  'pose-contrapposto': {
-    title: '对立式平衡',
-    short: '对立式平衡',
-    blurb: '全部重量压在一条腿上。这一侧的髋部上抬，另一侧下沉；肩膀反方向倾斜，让头保持在支撑脚的上方。',
+  'pose-stance': {
+    switch: { label: '站在', options: ['右腿', '左腿'] },
+    title: '单腿承重',
+    short: '单腿承重',
+    blurb: '全部重量压在一条腿上。这一侧的髋部上抬，另一侧下沉；肩膀反方向倾斜，让头保持在支撑脚的上方。换一条腿比一比——两边并不完全一样。',
     tips: [
       '先画髋部连线和肩膀连线：它们在承重的一侧彼此靠拢。',
-      '承重腿是直的，位于颈窝的正下方。',
-      '放松的那条腿弯曲，它的膝盖比另一侧低。',
+      '承重腿是直的，位于颈窝的正下方；放松的那条腿膝盖弯曲、下沉。',
+      '大多数人习惯用一条腿：会更深地压在它上面，还常把手叉在那一侧的髋上。',
       '承重一侧的腰被挤压，放松一侧被拉长。',
     ],
   },
   'pose-thinker': {
+    switch: { label: '姿势', options: ['托腮', '坐直'] },
     title: '思想者',
     short: '思想者',
     blurb: '坐着并向前折叠：胸廓向前倾到髋部上方，同时扭转，让右手肘落在左膝上。',
@@ -612,6 +616,7 @@ Object.assign(content.lessons, {
     ],
   },
   'pose-discus': {
+    move: { label: '投掷', lo: '蓄力', hi: '出手' },
     title: '掷铁饼者',
     short: '掷铁饼者',
     blurb: '出手前上紧的弹簧：髋部朝一个方向，胸部朝另一个方向，投掷的手臂高高甩到身后。',
@@ -622,6 +627,7 @@ Object.assign(content.lessons, {
     ],
   },
   'pose-spear': {
+    move: { label: '投掷', lo: '瞄准', hi: '出手' },
     title: '投矛者',
     short: '投矛者',
     blurb: '宽而稳的站姿，双臂水平展开，出手前顺着前臂瞄准。',
@@ -632,6 +638,7 @@ Object.assign(content.lessons, {
     ],
   },
   'pose-biceps': {
+    switch: { label: '朝向', options: ['正面', '背面'] },
     title: '双肱二头肌',
     short: '双肱二头肌',
     blurb: '上臂水平展开，前臂竖起，拳头握紧：手臂和肩膀的每一块都挤到眼前。',
@@ -642,6 +649,7 @@ Object.assign(content.lessons, {
     ],
   },
   'pose-archer': {
+    move: { label: '拉弓', lo: '搭弦', hi: '满弓' },
     title: '弓箭手',
     short: '弓箭手',
     blurb: '满弓：一条手臂锁直指向目标，另一侧手肘拉过脸后，肩胛骨向中间夹紧。',
@@ -653,6 +661,7 @@ Object.assign(content.lessons, {
     ],
   },
   'pose-punch': {
+    move: { label: '出拳', lo: '护架', hi: '打满' },
     title: '直拳',
     short: '直拳',
     blurb: '直拳打到最远的一刻。力量从后脚开始，经过转动的髋部和胸部，一路传到手臂。',
@@ -664,6 +673,7 @@ Object.assign(content.lessons, {
     ],
   },
   'pose-rest': {
+    switch: { label: '姿势', options: ['默认', '转头', '大片镜头'] },
     title: '背面站姿',
     short: '背面站姿',
     blurb: '从背后看的放松站姿：重量在右腿上，双臂自然下垂，头微微转开、低下。',

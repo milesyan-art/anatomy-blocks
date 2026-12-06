@@ -1,7 +1,9 @@
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { DEG, makeFrames, mirrorPoint, mirrorSkin, mul, rotAbout, rotX, rotY, rotZ, translate } from '../engine/frames'
 import { mirrorSolid } from '../engine/solid'
-import type { FrameGetter, GroupDef, LessonDef, PathPoint, Pose, RigDef, SweepDef, Vec3 } from '../engine/types'
+import { blendMove } from '../engine/types'
+import type { Motion } from '../engine/motion'
+import type { FrameGetter, GroupDef, LessonDef, MoveDef, PathPoint, Pose, RigDef, SweepDef, Vec3, ViewDef } from '../engine/types'
 import { CARRY, ELBOW_Y, RADIUS_HEAD, TWIST_AXIS, armRig } from './arm'
 import { WRIST, radiusSolid, ulnaSolid } from './armBones'
 import { slim } from './body'
@@ -253,29 +255,10 @@ const pose = (own: Pose): Pose => ({ ...STAND, ...own })
 export const POSES: FigurePose[] = [
   { id: 'stand', label: 'Standing', pose: pose({}) },
   {
-    // weight on the right leg: its hip rides up, the shoulders tip the other way
-    id: 'contrapposto',
-    label: 'Contrapposto',
-    pose: pose({
-      hipTilt: -9,
-      lean: -13,
-      twist: 6,
-      headTurn: -20,
-      headNod: 8,
-      headTilt: -5,
-      ...sides({
-        raise: [10, 4],
-        fwd: [45, 25],
-        elbow: [62, 12],
-        twist: [90, 85],
-        fist: [45, 15],
-        hip: [6, 0],
-        spread: [12, -4],
-        turn: [14, 2],
-        knee: [36, 0],
-        ankle: [22, 0],
-      }),
-    }),
+    // standing on one leg - the right or the left, switched in the Move card (see VARIANTS)
+    id: 'stance',
+    label: 'Single-leg stand',
+    pose: pose({}),
   },
   {
     // seated, leaning forward: the right elbow comes down on the left knee, chin on the hand
@@ -452,6 +435,177 @@ export const POSES: FigurePose[] = [
     }),
   },
 ]
+
+/* ───────────────────────── each pose's own move ───────────────────────── */
+
+/**
+ * The one action each pose is about, as two key poses for its slider to blend between
+ * (see MoveDef). def = where the pose itself sits; the captions are in TEXT below.
+ */
+interface Move {
+  from: Pose
+  /** Optional key poses between the ends, for a motion that is not a straight line. */
+  via?: Pose[]
+  to: Pose
+  def: number
+  /** How it plays (see motion.ts). */
+  motion: Motion
+}
+
+/** Joint names on both sides: both('elbow', 'fist') -> elbowL, elbowR, fistL, fistR. */
+const both = (...names: string[]) => names.flatMap((n) => [`${n}L`, `${n}R`])
+const LEGS = both('hip', 'knee', 'ankle', 'spread', 'turn')
+
+/*
+ * The single-leg stand is two poses, not a move: standing on the right leg and on the left.
+ * They are not mirror images - most people are right-handed and settle onto the right leg
+ * more deeply (the hip drops further, the shoulders tip back harder, a hand finds the hip);
+ * on the left they stand taller.
+ */
+/** On the left leg: the weaker side - a smaller hip drop and counter-tilt, both arms hanging. */
+const STANCE_LEFT: Pose = {
+  hipTilt: 6, hipTurn: 4, lean: 8, twist: -4, headTurn: -10, headNod: 6, headTilt: 4,
+  ...sides({ raise: [4, 8], fwd: [22, 30], roll: [0, 0], elbow: [10, 30], twist: [85, 90], fist: [20, 30], hip: [0, 18], spread: [-2, 9], turn: [4, 12], knee: [0, 16], ankle: [0, 5] }),
+}
+/** On the right leg: settled deep - the hip juts out, the shoulders tip hard the other way, a hand on the hip. */
+const STANCE_RIGHT: Pose = {
+  hipTilt: -10, hipTurn: -6, lean: -12, twist: 6, headTurn: 16, headNod: 8, headTilt: -6,
+  // (the right arm is solved so the hand rests on the outside of the hip crest, the wrist clear of
+  //  the side, elbow out and back; the free leg so its toes just touch the floor the standing foot is on)
+  ...sides({ raise: [6, 63], fwd: [24, -72], roll: [0, -21], elbow: [16, 115], twist: [85, 160], fist: [25, 35], hip: [0, 0], spread: [12, -4], turn: [16, 2], knee: [52, 0], ankle: [20, 0] }),
+}
+
+const MOVES: Record<string, Move> = {
+  // wound up behind, then unwound: the hips lead, the chest follows, the arm whips through
+  discus: {
+    from: {
+      hipTip: 18, hipTurn: -12, bend: 12, twist: -38, lean: -6, headTurn: -50,
+      ...sides({ raise: [30, 88], fwd: [140, -100], elbow: [35, 14], hip: [-5, 55], knee: [25, 62], ankle: [40, -8] }),
+    },
+    to: {
+      hipTip: 12, hipTurn: 14, bend: 12, twist: 30, lean: 4, headTurn: 12,
+      ...sides({ raise: [36, 84], fwd: [-40, 125], elbow: [30, 12], hip: [26, 8], knee: [24, 18], ankle: [4, 34] }),
+    },
+    def: 0,
+    // wind back a touch further, then unwind faster and faster: legs and hips first, the arm whips through last and carries past
+    motion: { ms: 1400, ease: 'in', power: 3, anticipate: 0.08, overshoot: 0.06, lead: ['hipTip', 'hipTurn', ...LEGS], lag: both('raise', 'fwd', 'elbow'), overlap: 0.22 },
+  },
+  // sighting along the front arm, then the throw: the back arm comes through as the chest turns
+  spear: {
+    from: {
+      twist: 4, lean: 3, bend: 0, headTurn: 55,
+      ...sides({ raise: [72, 70], fwd: [10, -15], roll: [0, 70], elbow: [5, 55], hip: [28, -22], knee: [12, 14], ankle: [0, 40] }),
+    },
+    to: {
+      twist: 34, lean: 6, bend: 10, headTurn: 18,
+      ...sides({ raise: [40, 95], fwd: [-20, 95], roll: [0, 20], elbow: [25, 15], hip: [32, -26], knee: [22, 10], ankle: [0, 45] }),
+    },
+    def: 0,
+    // draw back, then the throw speeds up all the way to the release: the body turns before the arm comes over
+    motion: { ms: 1300, ease: 'in', power: 3, anticipate: 0.1, overshoot: 0.06, lead: [...LEGS, 'twist', 'lean', 'bend'], lag: both('raise', 'fwd', 'roll', 'elbow'), overlap: 0.2 },
+  },
+  // the drawing hand starts on the string in front of the chest, then pulls back level, past the face
+  // (the two keys between keep the hand travelling along the draw line instead of swinging up)
+  archer: {
+    // (the chest opens a little as the shoulder blades squeeze together behind the draw)
+    // (three keys between, solved so the hand travels back along the draw line at an even pace)
+    from: { twist: -4, raiseR: 74, fwdR: 160, rollR: -70, elbowR: 46, twistR: 80, fistR: 60 },
+    via: [
+      { twist: -5.5, raiseR: 63.5, fwdR: 153.3, rollR: -70, elbowR: 74.8, twistR: 70, fistR: 62.5 },
+      { twist: -7, raiseR: 65, fwdR: 104.3, rollR: -70, elbowR: 104.8, twistR: 60, fistR: 65 },
+      { twist: -8.5, raiseR: 68, fwdR: 89.3, rollR: -55, elbowR: 126.8, twistR: 50, fistR: 67.5 },
+    ],
+    to: { twist: -10, raiseR: 104, fwdR: 25, rollR: 8, elbowR: 145, twistR: 40, fistR: 70 },
+    def: 100,
+    // a steady, even draw that eases in and settles into the anchor at the jaw, the hand touching
+    // a hair past it before it locks. Archers draw with the back: the chest and shoulder blades
+    // start it, and the whole arm moves as one so the hand stays on the draw line
+    motion: { ms: 2200, ease: 'inOut', power: 2.2, overshoot: 0.015, lead: ['twist'], overlap: 0.12 },
+  },
+  // from the guard to full reach: the back foot turns, the hips and chest drive round, the arm shoots out
+  punch: {
+    from: {
+      hipTurn: 8, twist: -4, bend: 2, headTurn: -12, headNod: 4,
+      ...sides({ raise: [60, 35], fwd: [97, 95], roll: [-70, -50], elbow: [120, 125], twist: [30, 30], hip: [24, -14], knee: [20, 16], ankle: [0, 6], turn: [16, 14] }),
+    },
+    // two keys between, so the fist travels straight out at chin height instead of looping up
+    via: [
+      {
+        hipTurn: 13, twist: 5, bend: 4, headTurn: -23, headNod: 6,
+        ...sides({ raise: [60, 44], fwd: [97, 92], roll: [-70, -27], elbow: [120, 104], twist: [30, 23], hip: [24, -15], knee: [20, 20], ankle: [0, 13], turn: [16, 17] }),
+      },
+      {
+        hipTurn: 17, twist: 15, bend: 6, headTurn: -34, headNod: 8,
+        ...sides({ raise: [60, 59], fwd: [97, 84], roll: [-70, -7], elbow: [120, 76], twist: [30, 17], hip: [24, -15], knee: [20, 24], ankle: [0, 19], turn: [16, 19] }),
+      },
+    ],
+    to: {
+      hipTurn: 22, twist: 24, bend: 8, headTurn: -45, headNod: 10,
+      ...sides({ raise: [60, 110], fwd: [97, 74], roll: [-70, 35], elbow: [120, 1], twist: [30, 10], hip: [24, -16], knee: [20, 28], ankle: [0, 26], turn: [16, 22] }),
+    },
+    def: 100,
+    // a small load, then the punch picks up speed all the way to contact - it is fastest as it lands,
+    // stops dead and recoils a touch. The back foot and hips fire first, the chest leans in and the chin
+    // tucks behind the shoulder, and the fist comes last, turning over as it lands
+    motion: { ms: 650, ease: 'in', power: 2, anticipate: 0.06, overshoot: 0.035, lead: ['hipTurn', 'twist', ...LEGS], lag: both('raise', 'fwd', 'roll', 'elbow', 'twist'), overlap: 0.25 },
+  },
+}
+
+/**
+ * Poses that come as a set to switch between (see LessonDef.variants); the labels are in TEXT.
+ * An option can bring its own camera, for a shot that is as much about the view as the pose.
+ */
+const thinker = POSES.find((p) => p.id === 'thinker')!.pose
+const biceps = POSES.find((p) => p.id === 'biceps')!.pose
+const rest = POSES.find((p) => p.id === 'rest')!.pose
+
+interface Variant {
+  pose: Pose
+  view?: Partial<ViewDef>
+}
+
+const VARIANTS: Record<string, Variant[]> = {
+  stance: [{ pose: STANCE_RIGHT }, { pose: STANCE_LEFT }],
+  // folded over, chin on the hand / sitting up straight, hands resting on the thighs
+  thinker: [
+    { pose: thinker },
+    {
+      pose: {
+        ...thinker,
+        bend: 0, twist: 0, lean: 0, headNod: 0, headTurn: 0,
+        ...sides({ raise: [10, 10], fwd: [55, 55], roll: [0, 0], elbow: [55, 55], twist: [100, 100], fist: [20, 20] }),
+      },
+    },
+  ],
+  // the front double biceps, and the back one: turned round, arms a touch higher and wider to
+  // spread the lats, one foot drawn back onto its toes
+  biceps: [
+    { pose: biceps },
+    {
+      pose: {
+        ...biceps,
+        hipTurn: 180, bend: -4,
+        ...sides({ raise: [80, 80], fwd: [4, 4], hip: [0, -10], spread: [7, 4], turn: [14, 8], knee: [5, 16], ankle: [0, 34] }),
+      },
+    },
+  ],
+  rest: [
+    { pose: rest },
+    // turning to look back over the left shoulder: the head turns first and furthest, the chest follows
+    { pose: { ...rest, twist: 32, lean: -6, headTurn: 78, headNod: 6, headTilt: -8, fwdL: -12, fwdR: 40 } },
+    // the epic shot: squared up and ready - chest up, shoulders back, a wider stance, fists closed,
+    // chin up and the head turned to show the profile. The camera comes in close from straight
+    // behind and a little above, so the head, the spread of the shoulders and the back fill the frame
+    {
+      pose: {
+        ...rest,
+        hipTilt: -3, hipTurn: 0, bend: -6, lean: -2, twist: 8, headTurn: 42, headNod: -6, headTilt: -3,
+        ...sides({ raise: [16, 18], fwd: [4, 8], roll: [-14, -10], elbow: [16, 20], twist: [70, 66], fist: [90, 90], hip: [2, 0], spread: [12, 9], turn: [16, 12], knee: [6, 2], ankle: [2, 0] }),
+      },
+      view: { target: [0, 3.4, 0], fit: [6.6, 7.8], az: 185, el: 20 },
+    },
+  ],
+}
 
 /* ───────────────────────── the skeleton ───────────────────────── */
 
@@ -654,6 +808,10 @@ const VIEW = { target: [0, -0.6, 0] as Vec3, fit: [9.5, 17.6] as [number, number
 
 interface PoseText {
   title: string
+  /** The captions for this pose's move (see MOVES). */
+  move?: Pick<MoveDef, 'label' | 'lo' | 'hi'>
+  /** The captions for a pair of poses to switch between (see VARIANTS). */
+  switch?: { label: string; options: string[] }
   blurb: string
   tips: string[]
   /** The blocks worth a label in this pose. */
@@ -672,18 +830,22 @@ const TEXT: Record<string, PoseText> = {
     ],
     labels: ['pecs', 'delts', 'abs', 'obliques', 'biceps', 'quads', 'sartorius', 'shin', 'neck'],
   },
-  contrapposto: {
-    title: 'Contrapposto',
-    blurb: 'All the weight on one leg. That hip rides up, the other drops - and the shoulders tilt the opposite way to keep the head over the foot.',
+  stance: {
+    switch: { label: 'Stand on', options: ['Right leg', 'Left leg'] },
+    title: 'Single-leg stand',
+    blurb: 'All the weight on one leg. That hip rides up, the other drops, and the shoulders tilt the other way to keep the head over the foot. Switch legs and compare - the two sides are not quite the same.',
     tips: [
       'Draw the hip line and the shoulder line first: they tilt towards each other on the weight-bearing side.',
-      'The weight leg is straight and sits under the pit of the neck.',
-      'The free leg bends and its knee drops lower than the other one.',
+      'The weight leg is straight and sits under the pit of the neck; the free knee bends and drops.',
+      'Most people favour one leg: they sink deeper onto it and often rest a hand on that hip.',
       'The waist squeezes on the weight side and stretches on the free side.',
     ],
     labels: ['obliques', 'abs', 'pecs', 'delts', 'glute-med', 'tfl', 'quads', 'neck'],
+    // a three-quarter view from her left, at eye level
+    view: { az: 40, el: 0 },
   },
   thinker: {
+    switch: { label: 'Pose', options: ['Chin on hand', 'Sitting up'] },
     title: 'The Thinker',
     blurb: 'Seated and folded forward: the rib cage tips down over the hips and twists so the right elbow can land on the left knee.',
     tips: [
@@ -695,6 +857,7 @@ const TEXT: Record<string, PoseText> = {
     view: { target: [0, -3.4, 0.8], fit: [10, 14], az: 35 },
   },
   discus: {
+    move: { label: 'Throw', lo: 'wind up', hi: 'release' },
     title: 'Discus thrower',
     blurb: 'The wound-up spring before the throw: hips turned one way, chest the other, the throwing arm swung high behind.',
     tips: [
@@ -706,6 +869,7 @@ const TEXT: Record<string, PoseText> = {
     view: { target: [0, -1.2, 0], fit: [11, 16], az: 50 },
   },
   spear: {
+    move: { label: 'Throw', lo: 'take aim', hi: 'release' },
     title: 'Spear thrower',
     blurb: 'A wide, steady stance with both arms spread level, sighting along the front arm before the throw.',
     tips: [
@@ -717,6 +881,7 @@ const TEXT: Record<string, PoseText> = {
     view: { target: [0, -0.6, 0], fit: [14, 17.6], az: 15 },
   },
   biceps: {
+    switch: { label: 'Side', options: ['Front', 'Back'] },
     title: 'Double biceps',
     blurb: 'Upper arms out level, forearms up, fists tight: every block of the arm and shoulder squeezed into view.',
     tips: [
@@ -728,6 +893,7 @@ const TEXT: Record<string, PoseText> = {
     view: { target: [0, -0.2, 0], fit: [10.5, 17.6], az: 15 },
   },
   archer: {
+    move: { label: 'Draw the bow', lo: 'on the string', hi: 'full draw' },
     title: 'Archer',
     blurb: 'Full draw: one arm locked out at the target, the other elbow pulled back past the face, the shoulder blades squeezed together.',
     tips: [
@@ -740,6 +906,7 @@ const TEXT: Record<string, PoseText> = {
     view: { target: [0, 0.2, 0], fit: [17, 17.6], az: -35, el: 14 },
   },
   punch: {
+    move: { label: 'Throw the punch', lo: 'guard', hi: 'full reach' },
     title: 'Straight punch',
     blurb: 'The punch lands at full reach. The power starts at the back foot and climbs up through the turning hips and chest into the arm.',
     tips: [
@@ -752,6 +919,7 @@ const TEXT: Record<string, PoseText> = {
     view: { target: [0, 0, 1.5], fit: [13, 17.6], az: -65, el: 6 },
   },
   rest: {
+    switch: { label: 'Pose', options: ['Default', 'Turn head', 'Epic shot'] },
     title: 'Standing, from behind',
     blurb: 'A relaxed stand seen from the back: weight on the right leg, the arms hanging loose, the head turned and dropped a little.',
     tips: [
@@ -767,6 +935,15 @@ const TEXT: Record<string, PoseText> = {
 
 export const figureLessons: LessonDef[] = POSES.map((p) => {
   const t = TEXT[p.id]
+  const m = MOVES[p.id]
+  const move: MoveDef | undefined = m && t.move && { ...t.move, keys: [m.from, ...(m.via ?? []), m.to], def: m.def, motion: m.motion }
+  const v = VARIANTS[p.id]
+  const sw = t.switch
+  const variants: LessonDef['variants'] = v &&
+    sw && {
+      label: sw.label,
+      options: v.map((own, i) => ({ label: sw.options[i], pose: pose(own.pose), view: own.view })),
+    }
   return {
     id: p.id === 'stand' ? 'figure' : `pose-${p.id}`,
     rig: 'figure',
@@ -778,7 +955,10 @@ export const figureLessons: LessonDef[] = POSES.map((p) => {
     view: { ...VIEW, ...t.view },
     sides: SIDES,
     tips: t.tips,
-    pose: p.pose,
+    // the pose is where its move rests, so the slider starts in step with the model
+    pose: variants ? variants.options[0].pose : move ? { ...p.pose, ...blendMove(move, move.def) } : p.pose,
     labels: t.labels,
+    move,
+    variants,
   }
 })

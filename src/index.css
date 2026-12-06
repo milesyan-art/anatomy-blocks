@@ -886,6 +886,26 @@ input:focus-visible {
   margin-bottom: 14px;
 }
 
+/* play a pose's move: sits right under its slider */
+.move-play {
+  margin-top: 2px;
+}
+
+.move-play-icon {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.move-play.is-on {
+  color: var(--on-sun);
+  background: var(--sun);
+}
+
+/* a row of steps under a slider-style heading (shadow depth) */
+.slider .segmented {
+  margin-bottom: 0;
+}
+
 .slider-head {
   display: flex;
   justify-content: space-between;
@@ -1072,6 +1092,9 @@ input:focus-visible {
 }
 
 .light-presets {
+  /* share what is left beside the ball; three across when they fit, two when the panel is narrow */
+  flex: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
   gap: 6px 8px;
@@ -1092,9 +1115,6 @@ input:focus-visible {
   width: 100%;
   margin-bottom: 12px;
   padding: 6px 12px;
-  /* share what is left beside the ball; three across when they fit, two when the panel is narrow */
-  flex: 1;
-  min-width: 0;
   border-radius: 14px;
   white-space: normal;
   text-align: left;

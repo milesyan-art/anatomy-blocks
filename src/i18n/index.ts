@@ -63,6 +63,8 @@ export interface UiText {
     touch: string
   }
   moveIt: string
+  play: string
+  stop: string
   blocks: string
   tips: string
   light: string
@@ -94,7 +96,18 @@ type GroupText = Pick<GroupDef, 'name' | 'real' | 'where' | 'shape' | 'move'>
 
 /** Translated text for the lessons and models, keyed by id. */
 export interface Content {
-  lessons: Record<string, { title: string; short?: string; blurb: string; tips: string[]; sides?: LessonDef['sides'] }>
+  lessons: Record<
+    string,
+    {
+      title: string
+      short?: string
+      blurb: string
+      tips: string[]
+      sides?: LessonDef['sides']
+      move?: { label: string; lo: string; hi: string }
+      switch?: { label: string; options: string[] }
+    }
+  >
   rigs: Record<
     string,
     {
@@ -158,6 +171,8 @@ const en: UiText = {
     home: 'Back to the starting view',
   },
   moveIt: 'Move it',
+  play: 'Play',
+  stop: 'Stop',
   blocks: 'The blocks',
   tips: 'Drawing tips',
   light: 'Light',
@@ -226,7 +241,13 @@ export function localizeLesson(lesson: LessonDef, lang: Lang): LessonDef {
   const sides = t?.sides ?? (lesson.sides?.map((s) => ui.sides[s] ?? s) as LessonDef['sides'])
   const short = t?.short ?? (lesson.short && (ui.sides[lesson.short] ?? lesson.short))
   if (!t) return { ...lesson, sides, short }
-  return { ...lesson, title: t.title, blurb: t.blurb, tips: t.tips, sides, short }
+  const move = lesson.move && t.move ? { ...lesson.move, ...t.move } : lesson.move
+  const sw = t.switch
+  const variants =
+    lesson.variants && sw
+      ? { label: sw.label, options: lesson.variants.options.map((o, i) => ({ ...o, label: sw.options[i] ?? o.label })) }
+      : lesson.variants
+  return { ...lesson, title: t.title, blurb: t.blurb, tips: t.tips, sides, short, move, variants }
 }
 
 export function localizeRig(rig: RigDef, lang: Lang): RigDef {
