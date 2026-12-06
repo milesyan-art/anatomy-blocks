@@ -19,6 +19,28 @@ const DEFAULT_SIDES: NonNullable<LessonDef['sides']> = ['Front', 'Left', 'Back',
 /** Degrees the camera must be nearer to the other lesson's view before the app follows it there. */
 const FOLLOW_LEAD = 20
 
+type Theme = 'default' | 'dark' | 'light'
+const THEMES: Theme[] = ['default', 'dark', 'light']
+const THEME_KEY = 'anatomy-blocks:theme'
+/** The browser bar's colour for each theme (the page background). */
+const THEME_BAR: Record<Theme, string> = { default: '#e7e6e1', dark: '#0d0d0d', light: '#f3f3f1' }
+
+function savedTheme(): Theme {
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY)
+    if (THEMES.includes(saved as Theme)) return saved as Theme
+  } catch {
+    // storage can be blocked (private mode)
+  }
+  return 'default'
+}
+
+/** Which of the four side buttons the camera is facing, if any (within 25°). */
+function facingIndex(az: number): number | null {
+  const i = SIDE_ANGLES.findIndex((a) => Math.abs(wrap180(az - a)) < 25)
+  return i < 0 ? null : i
+}
+
 function lessonFromHash(): string {
   const id = window.location.hash.replace('#', '')
   return LESSONS.some((l) => l.id === id) ? id : NAV[0].main
@@ -45,6 +67,20 @@ export default function App() {
     setLang(next)
     rememberLang(next)
   }
+
+  // colour theme: default (playful colour), dark, light
+  const [theme, setTheme] = useState<Theme>(savedTheme)
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    // light and dark share one black-and-white look; only their colours differ
+    document.documentElement.classList.toggle('mono', theme !== 'default')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BAR[theme])
+    try {
+      window.localStorage.setItem(THEME_KEY, theme)
+    } catch {
+      // not being able to remember is fine
+    }
+  }, [theme])
 
   const [poses, setPoses] = useState<Record<string, Pose>>(() => {
     const all: Record<string, Pose> = Object.fromEntries(RIG_IDS.map((id) => [id, defaultPose(getRig(id, 'male'))]))
@@ -91,6 +127,8 @@ export default function App() {
   })
   const [light, setLight] = useState<LightSetting>(DEFAULT_LIGHT)
   const [view, setView] = useState<{ def: ViewDef; nonce: number }>({ def: lesson.view, nonce: 0 })
+  // which side button the model is seen from, so that button can show as on
+  const [facing, setFacing] = useState<number | null>(() => facingIndex(lesson.view.az))
 
   const pickLesson = useCallback((l: LessonDef) => {
     if (l.pose) glide(l.rig, l.pose)
@@ -100,6 +138,7 @@ export default function App() {
     document.body.style.cursor = ''
     // a new lesson starts level
     setView((v) => ({ def: { ...l.view, roll: 0 }, nonce: v.nonce + 1 }))
+    setFacing(facingIndex(l.view.az))
     window.history.replaceState(null, '', `#${l.id}`)
   }, [glide])
 
@@ -109,6 +148,8 @@ export default function App() {
    * over to it - title, tips and list - without touching the camera.
    */
   const followCamera = (az: number) => {
+    // the camera's angle is mirrored for a right limb; the buttons are not
+    setFacing(facingIndex(sideView({ ...lesson.view, az }, rig, side).az))
     const other = lesson.otherSide && LESSONS.find((l) => l.id === lesson.otherSide)
     if (!other) return
     const off = (v: ViewDef) => Math.abs(wrap180(az - v.az))
@@ -138,8 +179,10 @@ export default function App() {
 
   const glideTo = (target: Pose) => glide(rig.id, target)
 
-  const lookFrom = (az: number) =>
+  const lookFrom = (az: number) => {
     setView((v) => ({ def: { ...lesson.view, az, el: 4 }, nonce: v.nonce + 1 }))
+    setFacing(facingIndex(az))
+  }
 
   // the gizmo's home button: the lesson's starting view, level
   const goHome = () => setView((v) => ({ def: { ...lesson.view, roll: 0 }, nonce: v.nonce + 1 }))
@@ -189,7 +232,12 @@ export default function App() {
             <i />
           </span>
           <div>
-            <h1>{tr.title}</h1>
+            <h1>
+              {tr.title}
+              <span className="brand-dot" aria-hidden="true">
+                .
+              </span>
+            </h1>
             <p>{tr.tagline}</p>
           </div>
         </div>
@@ -232,7 +280,7 @@ export default function App() {
             // the head button is fully on only when no sub-option stands for the lesson
             const headOn = lesson.id === main && !subs.includes(main)
             return (
-              <div className="parts-group" key={main}>
+              <div className={`parts-group${inside ? ' is-in' : ''}`} key={main}>
                 <button
                   type="button"
                   className={`part${headOn ? ' is-on' : inside ? ' is-in' : ''}`}
@@ -266,7 +314,7 @@ export default function App() {
         </nav>
       </aside>
 
-      <main className={`stage${light.on ? ' is-studio' : ''}`}>
+      <main className={`stage${light.on ? (light.look === 'shaded' ? ' is-studio' : light.look === 'sticker' ? ' is-sticker' : ' is-paper') : ''}`}>
         <Viewer
           rig={rig}
           lesson={lesson}
@@ -286,7 +334,13 @@ export default function App() {
         />
         <div className="stage-top" role="group" aria-label={tr.lookFrom}>
           {sides.map((name, i) => (
-            <button key={name} type="button" className="chip" onClick={() => lookFrom(SIDE_ANGLES[i])}>
+            <button
+              key={name}
+              type="button"
+              className={`chip view-chip${facing === i ? ' is-on' : ''}`}
+              aria-pressed={facing === i}
+              onClick={() => lookFrom(SIDE_ANGLES[i])}
+            >
               {name}
             </button>
           ))}
@@ -313,6 +367,20 @@ export default function App() {
           </div>
           <div className="stage-corner">
             <p className="stage-hint">{tr.hint}</p>
+            <label className="lang-pick theme-pick" title={tr.theme}>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.5" />
+                <path d="M8 1.5a6.5 6.5 0 0 1 0 13z" className="theme-pick-half" />
+              </svg>
+              <span className="sr-only">{tr.theme}</span>
+              <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+                {THEMES.map((t) => (
+                  <option key={t} value={t}>
+                    {tr.themes[t]}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label className="lang-pick" title={tr.language}>
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <circle cx="8" cy="8" r="6.5" />

@@ -24,6 +24,8 @@ export interface UiText {
   male: string
   female: string
   language: string
+  theme: string
+  themes: Record<'default' | 'dark' | 'light', string>
   bodyType: string
   /** Name of the left / right switch (read out by screen readers). */
   limbSide: string
@@ -65,12 +67,16 @@ export interface UiText {
   tips: string
   light: string
   lightHint: string
+  switchOn: string
+  switchOff: string
   lightPad: string
   lightDepth: string
   lightFlat: string
   lightDeep: string
   lightLock: string
   lightLockHint: string
+  lightLook: string
+  lightLooks: Record<'shaded' | 'paint' | 'manga' | 'sticker', { name: string; hint: string }>
   lightSurface: string
   lightPlaster: string
   lightColour: string
@@ -107,6 +113,8 @@ const en: UiText = {
   male: 'Male',
   female: 'Female',
   language: 'Language',
+  theme: 'Colour theme',
+  themes: { default: 'Default', dark: 'Dark', light: 'Light' },
   bodyType: 'Body type',
   limbSide: 'Which side',
   left: 'Left',
@@ -155,12 +163,21 @@ const en: UiText = {
   tips: 'Drawing tips',
   light: 'Light',
   lightHint: 'A plaster cast under one lamp',
+  switchOn: 'On',
+  switchOff: 'Off',
   lightPad: 'Light direction',
   lightDepth: 'Shadow depth',
   lightFlat: 'soft',
   lightDeep: 'deep',
   lightLock: 'Lock light',
   lightLockHint: 'The lamp stays put when you turn the model',
+  lightLook: 'Look',
+  lightLooks: {
+    shaded: { name: 'Shaded', hint: 'A plaster cast under one lamp' },
+    paint: { name: 'Paint', hint: 'Acrylic or oil brush strokes: cool shadows, warm lights' },
+    manga: { name: 'Manga', hint: 'Toon bands, halftone dots, sketch lines and a rim light' },
+    sticker: { name: 'Sticker', hint: 'Flat pink with thin coral lines on cream paper' },
+  },
   lightSurface: 'Surface',
   lightPlaster: 'Plaster',
   lightColour: 'Colour',

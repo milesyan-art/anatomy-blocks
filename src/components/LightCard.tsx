@@ -1,40 +1,45 @@
-import { useSyncExternalStore } from 'react'
-import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
-import { DEFAULT_LIGHT, lampViewStore } from '../engine/materials'
-import type { LightSetting } from '../engine/materials'
-import type { UiText } from '../i18n'
+import { useSyncExternalStore } from "react";
+import type { CSSProperties, KeyboardEvent, PointerEvent } from "react";
+import { DEFAULT_LIGHT, lampViewStore } from "../engine/materials";
+import type { LightSetting, Look } from "../engine/materials";
+import type { UiText } from "../i18n";
 
 const PRESETS: { id: string; set: Partial<LightSetting> }[] = [
-  { id: 'Top left', set: { x: DEFAULT_LIGHT.x, y: DEFAULT_LIGHT.y, behind: false } },
-  { id: 'Top', set: { x: 0, y: 0.92, behind: false } },
-  { id: 'Front', set: { x: 0, y: 0.1, behind: false } },
+  {
+    id: "Top left",
+    set: { x: DEFAULT_LIGHT.x, y: DEFAULT_LIGHT.y, behind: false },
+  },
+  { id: "Top", set: { x: 0, y: 0.92, behind: false } },
+  { id: "Front", set: { x: 0, y: 0.1, behind: false } },
   // a true split light: the lamp level with the side, half the form in shadow
-  { id: 'Side', set: { x: 1, y: 0.05, behind: false } },
-  { id: 'Below', set: { x: 0, y: -0.85, behind: false } },
-  { id: 'Rim', set: { x: -0.6, y: 0.45, behind: true } },
-]
+  { id: "Side", set: { x: 1, y: 0.05, behind: false } },
+  { id: "Below", set: { x: 0, y: -0.85, behind: false } },
+  { id: "Rim", set: { x: -0.6, y: 0.45, behind: true } },
+];
 
 /** The value structure of a cast under one lamp - the swatches match the shader. */
-const VALUES: { id: keyof UiText['values']; tone: string }[] = [
-  { id: 'highlight', tone: '#fbfaf6' },
-  { id: 'light', tone: '#e4e0d8' },
-  { id: 'halftone', tone: '#b3afa7' },
-  { id: 'core', tone: '#55524d' },
-  { id: 'reflected', tone: '#86827b' },
-  { id: 'cast', tone: '#625f59' },
-]
+const VALUES: { id: keyof UiText["values"]; tone: string }[] = [
+  { id: "highlight", tone: "#fbfaf6" },
+  { id: "light", tone: "#e4e0d8" },
+  { id: "halftone", tone: "#b3afa7" },
+  { id: "core", tone: "#55524d" },
+  { id: "reflected", tone: "#86827b" },
+  { id: "cast", tone: "#625f59" },
+];
+
+const LOOKS: Look[] = ["shaded", "paint", "manga", "sticker"];
 
 const STEPS: Record<string, [number, number]> = {
   ArrowLeft: [-0.1, 0],
   ArrowRight: [0.1, 0],
   ArrowUp: [0, 0.1],
   ArrowDown: [0, -0.1],
-}
+};
 
 const clampToDisc = (x: number, y: number): [number, number] => {
-  const len = Math.hypot(x, y)
-  return len > 1 ? [x / len, y / len] : [x, y]
-}
+  const len = Math.hypot(x, y);
+  return len > 1 ? [x / len, y / len] : [x, y];
+};
 
 /**
  * The light is an add-on: switched off, the card folds to one line and the model
@@ -46,82 +51,88 @@ export function LightCard({
   tr,
   onChange,
 }: {
-  light: LightSetting
-  tr: UiText
-  onChange: (next: LightSetting) => void
+  light: LightSetting;
+  tr: UiText;
+  onChange: (next: LightSetting) => void;
 }) {
-  const set = (patch: Partial<LightSetting>) => onChange({ ...light, ...patch })
+  const set = (patch: Partial<LightSetting>) =>
+    onChange({ ...light, ...patch });
 
   // a locked lamp moves across the ball as you turn the model, so read where it is now
-  const live = useSyncExternalStore(lampViewStore.subscribe, lampViewStore.get)
-  const shown = light.locked ? live : light
+  const live = useSyncExternalStore(lampViewStore.subscribe, lampViewStore.get);
+  const shown = light.locked ? live : light;
 
   const toggleLock = () =>
     light.locked
       ? // unlocking keeps the lamp exactly where it is now, relative to your view
         set({ locked: false, x: live.x, y: live.y, behind: live.behind })
-      : set({ locked: true })
+      : set({ locked: true });
 
   const moveTo = (e: PointerEvent<HTMLDivElement>) => {
-    const box = e.currentTarget.getBoundingClientRect()
+    const box = e.currentTarget.getBoundingClientRect();
     const [x, y] = clampToDisc(
       ((e.clientX - box.left) / box.width) * 2 - 1,
       -(((e.clientY - box.top) / box.height) * 2 - 1),
-    )
+    );
     // dragging always means a light in front; only the Rim preset puts it behind
-    set({ x, y, behind: false })
-  }
+    set({ x, y, behind: false });
+  };
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = STEPS[e.key]
-    if (!step) return
-    e.preventDefault()
-    const [x, y] = clampToDisc(shown.x + step[0], shown.y + step[1])
+    const step = STEPS[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const [x, y] = clampToDisc(shown.x + step[0], shown.y + step[1]);
     // dragging always means a light in front; only the Rim preset puts it behind
-    set({ x, y, behind: false })
-  }
+    set({ x, y, behind: false });
+  };
 
   const pad = {
-    '--lx': `${50 + shown.x * 42}%`,
-    '--ly': `${50 - shown.y * 42}%`,
-    '--depth': light.depth,
-  } as CSSProperties
+    "--lx": `${50 + shown.x * 42}%`,
+    "--ly": `${50 - shown.y * 42}%`,
+    "--depth": light.depth,
+  } as CSSProperties;
 
   return (
-    <div className={`card light${light.on ? ' is-on' : ''}`}>
+    <div className={`card light${light.on ? " is-on" : ""}`}>
       <div className="light-head">
         <div>
           <h3>{tr.light}</h3>
           <p className="light-hint">{tr.lightHint}</p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={light.on}
-          aria-label={tr.light}
-          className={`switch${light.on ? ' is-on' : ''}`}
-          onClick={() => set({ on: !light.on })}
-        >
-          <span className="switch-knob" aria-hidden="true" />
-        </button>
+        <span className="switch-wrap">
+          <span className="switch-state" aria-hidden="true">
+            {light.on ? tr.switchOn : tr.switchOff}
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={light.on}
+            aria-label={tr.light}
+            className={`switch${light.on ? " is-on" : ""}`}
+            onClick={() => set({ on: !light.on })}
+          >
+            <span className="switch-knob" aria-hidden="true" />
+          </button>
+        </span>
       </div>
 
       {light.on && (
         <div className="light-body">
           <div className="light-row">
             <div
-              className={`light-pad${shown.behind ? ' is-behind' : ''}${light.locked ? ' is-locked' : ''}`}
+              className={`light-pad${shown.behind ? " is-behind" : ""}${light.locked ? " is-locked" : ""}`}
               style={pad}
               role="slider"
               tabIndex={0}
               aria-label={tr.lightPad}
               aria-valuetext={`${Math.round(shown.x * 100)}, ${Math.round(shown.y * 100)}`}
               onPointerDown={(e) => {
-                e.currentTarget.setPointerCapture(e.pointerId)
-                moveTo(e)
+                e.currentTarget.setPointerCapture(e.pointerId);
+                moveTo(e);
               }}
               onPointerMove={(e) => {
-                if (e.buttons || e.pointerType === 'touch') moveTo(e)
+                if (e.buttons || e.pointerType === "touch") moveTo(e);
               }}
               onKeyDown={onKey}
             >
@@ -129,7 +140,12 @@ export function LightCard({
             </div>
             <div className="light-presets">
               {PRESETS.map((p) => (
-                <button key={p.id} type="button" className="chip" onClick={() => set(p.set)}>
+                <button
+                  key={p.id}
+                  type="button"
+                  className="chip"
+                  onClick={() => set(p.set)}
+                >
                   {tr.lightPresets[p.id] ?? p.id}
                 </button>
               ))}
@@ -138,7 +154,7 @@ export function LightCard({
 
           <button
             type="button"
-            className={`toggle lock-toggle${light.locked ? ' is-on' : ''}`}
+            className={`toggle lock-toggle${light.locked ? " is-on" : ""}`}
             aria-pressed={light.locked}
             title={tr.lightLockHint}
             onClick={toggleLock}
@@ -148,19 +164,41 @@ export function LightCard({
             <span className="lock-hint">{tr.lightLockHint}</span>
           </button>
 
-          <div className="segmented" role="group" aria-label={tr.lightSurface}>
-            {([true, false] as const).map((plaster) => (
+          <div className="segmented" role="group" aria-label={tr.lightLook}>
+            {LOOKS.map((look) => (
               <button
-                key={String(plaster)}
+                key={look}
                 type="button"
-                className={light.plaster === plaster ? 'is-on' : ''}
-                aria-pressed={light.plaster === plaster}
-                onClick={() => set({ plaster })}
+                className={light.look === look ? "is-on" : ""}
+                aria-pressed={light.look === look}
+                title={tr.lightLooks[look].hint}
+                onClick={() => set({ look })}
               >
-                {plaster ? tr.lightPlaster : tr.lightColour}
+                {tr.lightLooks[look].name}
               </button>
             ))}
           </div>
+
+          {/* the sticker is always pink, so plaster vs colour does not apply */}
+          {light.look !== "sticker" && (
+            <div
+              className="segmented"
+              role="group"
+              aria-label={tr.lightSurface}
+            >
+              {([true, false] as const).map((plaster) => (
+                <button
+                  key={String(plaster)}
+                  type="button"
+                  className={light.plaster === plaster ? "is-on" : ""}
+                  aria-pressed={light.plaster === plaster}
+                  onClick={() => set({ plaster })}
+                >
+                  {plaster ? tr.lightPlaster : tr.lightColour}
+                </button>
+              ))}
+            </div>
+          )}
 
           <label className="slider">
             <span className="slider-head">
@@ -172,7 +210,7 @@ export function LightCard({
               max={100}
               step={1}
               value={Math.round(light.depth * 100)}
-              style={{ '--pct': `${light.depth * 100}%` } as CSSProperties}
+              style={{ "--pct": `${light.depth * 100}%` } as CSSProperties}
               onChange={(e) => set({ depth: Number(e.target.value) / 100 })}
             />
             <span className="slider-ends">
@@ -186,7 +224,11 @@ export function LightCard({
             <ul>
               {VALUES.map((v) => (
                 <li key={v.id}>
-                  <span className="value-swatch" style={{ background: v.tone }} aria-hidden="true" />
+                  <span
+                    className="value-swatch"
+                    style={{ background: v.tone }}
+                    aria-hidden="true"
+                  />
                   {tr.values[v.id]}
                 </li>
               ))}
@@ -195,5 +237,5 @@ export function LightCard({
         </div>
       )}
     </div>
-  )
+  );
 }

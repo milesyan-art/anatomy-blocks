@@ -17,6 +17,7 @@ import {
   makeGhost,
   makeOutline,
   paleOf,
+  setPixelRatio,
   setShadow,
 } from '../engine/materials'
 import type { LightSetting } from '../engine/materials'
@@ -376,6 +377,8 @@ function levelCamera(camera: Object3D, roll: number) {
 function Lighting({ light, store }: { light: LightSetting; store: ViewStore }) {
   const invalidate = useThree((s) => s.invalidate)
   const camera = useThree((s) => s.camera)
+  const dpr = useThree((s) => s.viewport.dpr)
+  useLayoutEffect(() => setPixelRatio(dpr), [dpr])
   const locked = useRef(false)
 
   // the lamp is set in the picture, so tilting the view turns the light with it,
