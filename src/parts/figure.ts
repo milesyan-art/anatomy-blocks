@@ -133,14 +133,26 @@ function buildSweeps(female: boolean): SweepDef[] {
     ...middle
       .filter((d) => !cervicalIds.has(d.id))
       .map(shape)
-      .map((d) => (d.id === 'head' ? onNeck(d, d.path.map(() => 1)) : d)),
+      .map((d) => (d.id === 'head' ? onNeck(d, d.path.map(() => 1)) : d))
+      // the top of the trapezius' tendon diamond rides the neck, like the muscle round it
+      .map((d) => (d.id === 'trap-tendon' ? onNeck(d, d.path.map((pt) => (pt.p[1] > 5.4 ? neckShare(pt.p[1]) : null))) : d)),
     // the neck vertebrae share the head's turn, a little more at each one up
     ...cervicalSolids((y) => `neck@${neckShare(y)}`).map(({ id, solid }): SweepDef => ({ id, group: 'bone', kind: 'bone', path: [], solid })),
   ]
   const torsoLeft = [...leftBody.map(shape), ...(female ? [breast] : [])].map((d) => {
     const moved = onto(d, (f) => f, leftDrive)
     if (d.id === 'scm') return onNeck(moved, [null, 0.4, 1])
-    if (d.id === 'trap-upper') return onNeck(moved, [0.9, 0.2])
+    // the trapezius' neck rides the neck, more of the head's turn the higher it goes
+    if (d.id.startsWith('trap') && moved.skin)
+      return {
+        ...moved,
+        skin: {
+          ...moved.skin,
+          rows: moved.skin.rows.map((row) =>
+            row.map((pt) => (pt.f === 'ribs' && pt.p[1] > 5.4 ? { ...pt, f: `neck@${neckShare(pt.p[1])}` } : pt)),
+          ),
+        },
+      }
     return moved
   })
 

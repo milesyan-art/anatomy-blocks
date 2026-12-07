@@ -38,7 +38,7 @@ const CAGE: [number, number, number, number][] = [
  * A point on the cage's outline at height y, `phi` radians round it from the back
  * (pi / 2 = the side, pi = the front), `inset` in from the outer surface.
  */
-function onCage(y: number, phi: number, inset: number): Vec3 {
+export function onCage(y: number, phi: number, inset: number): Vec3 {
   let i = 0
   while (i < CAGE.length - 2 && y < CAGE[i + 1][0]) i++
   const a = CAGE[i]
