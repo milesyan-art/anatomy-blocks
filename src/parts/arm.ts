@@ -16,6 +16,8 @@ import { SHOULDER, clavicleSolid, scapulaSolid } from './torsoBones'
  *   hum   upper arm bone
  *   fa    forearm, glued to the ulna (follows the elbow hinge only)
  *   fa@k  forearm twisted by k x the full twist  (0 = ulna ... 1 = radius)
+ *   elb   the elbow turned by HALF the bend: for the triceps tendon, which wraps round the
+ *         back of the joint, so a sharp bend does not twist it into a spike
  *   rad   radius (= fa@1)
  *   hand  hand, rides on the radius
  */
@@ -91,7 +93,10 @@ const sweeps: SweepDef[] = [
     path: [
       P('hum', -0.02, -1.5, -0.18, 0.2, 0.08, { n: BACK, curl: 1.4 }),
       P('hum', 0, -2.2, -0.17, 0.33, 0.11, { n: BACK, curl: 2.0 }),
-      P('hum', 0, -2.75, -0.15, 0.33, 0.1, { n: BACK, curl: 2.0 }),
+      P('hum', 0, -2.5, -0.16, 0.33, 0.1, { n: BACK, curl: 2.0 }),
+      // round the back of the joint, half way between the arm and the forearm
+      // (bent all the way, it tucks into the back corner of the joint)
+      P('elb', -0.02, 0.38, -0.2, 0.22, 0.07, { n: BACK, curl: 1.4, ...elbowKey([-0.02, 0.1, -0.19], 0.2, 0.06) }),
       P('fa', -0.05, 0.15, -0.26, 0.14, 0.05, { n: BACK }),
     ],
   },
@@ -128,8 +133,10 @@ const sweeps: SweepDef[] = [
     path: [
       P('hum', 0.02, -1.45, -0.34, 0.1, 0.08, { n: BACK }),
       P('hum', 0, -2.1, -0.3, 0.24, 0.12, { n: BACK }),
-      P('hum', 0, -2.7, -0.24, 0.2, 0.1, { n: BACK }),
-      P('fa', -0.05, 0.2, -0.3, 0.13, 0.06, { n: BACK }),
+      P('hum', 0, -2.45, -0.27, 0.21, 0.1, { n: BACK }),
+      // the plate wraps round the back of the joint before it lands on the point of the elbow
+      P('elb', -0.03, 0.4, -0.27, 0.17, 0.08, { n: BACK, ...elbowKey([-0.03, 0.14, -0.28], 0.16, 0.07) }),
+      P('fa', -0.05, 0.24, -0.28, 0.13, 0.06, { n: BACK }),
     ],
   },
   {
@@ -198,6 +205,9 @@ const sweeps: SweepDef[] = [
 /** The body's midline: the shoulder joints sit this far either side of it (matches the torso). */
 export const ARM_MID_X = -1.85
 
+/** The elbow turned by half its bend (and half the carrying angle), in the upper arm's space: frame 'elb'. */
+export const elbowHalf = (elbow: number, carry: number) => mul(translate(0, ELBOW_Y, 0), rotX((-elbow * DEG) / 2), rotZ(carry / 2))
+
 /** The arm's frames, for a carrying angle (the forearm's outward swing at the elbow). */
 export function armFrames(carry: number): RigDef['frames'] {
   return (pose) =>
@@ -208,6 +218,8 @@ export function armFrames(carry: number): RigDef['frames'] {
           if (k > 0) m.multiply(rotAbout(RADIUS_HEAD, TWIST_AXIS, pose.twist * DEG * k))
           return m
         }
+        case 'elb':
+          return elbowHalf(pose.elbow, carry)
         case 'rad':
           return get('fa@1')
         case 'hand':

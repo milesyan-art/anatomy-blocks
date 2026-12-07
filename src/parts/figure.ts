@@ -4,7 +4,7 @@ import { mirrorSolid } from '../engine/solid'
 import { blendMove } from '../engine/types'
 import type { Motion } from '../engine/motion'
 import type { FrameGetter, GroupDef, LessonDef, MoveDef, PathPoint, Pose, RigDef, SweepDef, Vec3, ViewDef } from '../engine/types'
-import { CARRY, ELBOW_Y, RADIUS_HEAD, TWIST_AXIS, armRig } from './arm'
+import { CARRY, ELBOW_Y, RADIUS_HEAD, TWIST_AXIS, armRig, elbowHalf } from './arm'
 import { WRIST, radiusSolid, ulnaSolid } from './armBones'
 import { slim } from './body'
 import { CARRY_FEMALE, HAND_K, LEG_K, LUMBAR, PELVIC_TILT, Q_EXTRA, RIBS_X, RIBS_Z } from './female'
@@ -102,7 +102,7 @@ function mirror(def: SweepDef): SweepDef {
   }
 }
 
-const ARM_FRAMES: Record<string, string> = { hum: 'armL', fa: 'foreL', rad: 'radL', hand: 'handL' }
+const ARM_FRAMES: Record<string, string> = { hum: 'armL', elb: 'elbL', fa: 'foreL', rad: 'radL', hand: 'handL' }
 const handFrame = (f: string) => (f === 'palm' ? 'handL' : `handL/${f}`)
 const LEG_FRAMES: Record<string, string> = {
   pelvis: 'hipL',
@@ -765,6 +765,8 @@ function frames(given: Pose, b: Build): FrameGetter {
         return mul(get('ribs'), fix(shoulders[s].hum(k)))
       case 'fore':
         return mul(get(`arm${s}`), fix(fore(s, k)))
+      case 'elb':
+        return mul(get(`arm${s}`), fix(elbowHalf(pose[`elbow${s}`], b.carry)))
       case 'rad':
         return get(`fore${s}@1`)
       case 'hand': {
