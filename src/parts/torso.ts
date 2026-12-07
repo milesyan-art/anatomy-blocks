@@ -15,7 +15,7 @@ import {
 import type { GroupDef, LessonDef, PathPoint, Pose, RigDef, SkinDef, SkinPoint, SweepDef, Vec3 } from '../engine/types'
 import { mirrorSolid } from '../engine/solid'
 import { resize } from './body'
-import { CARRY, ELBOW_Y, armRig } from './arm'
+import { CARRY, ELBOW_Y, armRig, elbowHalf } from './arm'
 import { WRIST, humerusSolid, radiusSolid, ulnaSolid } from './armBones'
 import { relaxedHand } from './hand'
 import { handBones } from './handBones'
@@ -358,6 +358,61 @@ function latissimus(): SkinDef {
   }
 }
 
+/*
+ * Pectoralis major: a fan. A long origin - the inner half of the collarbone, the whole
+ * breastbone and the 6th rib cartilage - gathers into a short, flat tendon on the front
+ * of the arm bone. So the lower edge climbs from the bottom of the breastbone to the
+ * armpit, and the outer part rolls into the thick front fold of the armpit.
+ * Each row is one band of fibres, from where it starts (left, at the midline) to the arm
+ * (right); rows run from the collarbone part down to the lower edge. The ring between
+ * rows 1 and 2 is the split between the collarbone part and the breastbone part.
+ */
+const C = (x: number, y: number, z: number, h: number): SkinPoint => ({ f: 'ribs', p: [x, y, z], h })
+const onArmFront = (x: number, y: number, z: number, h: number): SkinPoint => ({ f: 'armL', p: [x, y, z], h })
+function pectoralis(): SkinDef {
+  return {
+    rows: [
+      // collarbone part: from the middle of the collarbone, under the deltoid, to the arm
+      [C(0.82, 4.96, 0.8, 0.08), C(1.06, 4.88, 0.77, 0.12), C(1.25, 4.74, 0.72, 0.14), C(1.5, 4.62, 0.62, 0.14), onArmFront(0.14, -0.4, 0.16, 0.07)],
+      [C(0.42, 4.98, 0.84, 0.1), C(0.78, 4.8, 1.08, 0.2), C(1.15, 4.62, 1.04, 0.22), C(1.5, 4.5, 0.9, 0.2), onArmFront(0.14, -0.5, 0.18, 0.08)],
+      // breastbone part: from the top of the breastbone ...
+      [C(0.13, 4.86, 0.9, 0.12), C(0.55, 4.57, 1.24, 0.28), C(1.0, 4.46, 1.22, 0.3), C(1.48, 4.38, 1.02, 0.26), onArmFront(0.13, -0.6, 0.18, 0.09)],
+      [C(0.1, 4.25, 1.1, 0.15), C(0.5, 4.2, 1.3, 0.3), C(0.96, 4.24, 1.25, 0.32), C(1.45, 4.26, 1.04, 0.3), onArmFront(0.12, -0.68, 0.17, 0.1)],
+      [C(0.1, 3.82, 1.1, 0.14), C(0.48, 3.8, 1.24, 0.28), C(0.94, 3.96, 1.2, 0.32), C(1.42, 4.14, 1.0, 0.32), onArmFront(0.1, -0.76, 0.15, 0.1)],
+      // ... down to the 6th rib cartilage: the lower edge, climbing to the armpit fold
+      [C(0.36, 3.56, 1.12, 0.06), C(0.68, 3.6, 1.16, 0.14), C(1.02, 3.76, 1.08, 0.2), C(1.38, 4.04, 0.92, 0.26), onArmFront(0.07, -0.82, 0.12, 0.08)],
+    ],
+    // where the front of the chest turns into the armpit fold
+    lines: [2.4],
+    rings: [1.5],
+    round: 0.4,
+    label: [3, 1],
+  }
+}
+
+/*
+ * Rhomboids: a thin sheet from the spine (C7 to T5) down and out to the inner edge of the
+ * shoulder blade. It lies under the trapezius and shows only in the little gap between
+ * the trapezius, the lat and the blade (the "triangle of auscultation").
+ * Columns run from the blade (left, seen from behind) to the spine; rows run down.
+ */
+function rhomboids(): SkinDef {
+  const B = (x: number, y: number, z: number, h: number): SkinPoint => ({ f: 'scapL', p: [x, y, z], h })
+  return {
+    rows: [
+      [B(0.68, 4.74, -1.02, 0.03), C(0.34, 5.0, -1.03, 0.03), C(0.0, 5.3, -0.97, 0.02)],
+      [B(0.7, 4.5, -1.03, 0.035), C(0.36, 4.72, -1.06, 0.035), C(0.0, 4.95, -1.04, 0.03)],
+      [B(0.76, 4.0, -1.01, 0.04), C(0.4, 4.3, -1.06, 0.04), C(0.0, 4.6, -1.06, 0.03)],
+      // the lowest fibres, from T5 to the blade's lower tip
+      [B(0.86, 3.45, -0.98, 0.04), C(0.45, 3.85, -1.05, 0.04), C(0.0, 4.2, -1.06, 0.03)],
+    ],
+    // minor above, major below
+    rings: [1],
+    round: 0.5,
+    label: [2, 0],
+  }
+}
+
 /** Things that sit on the midline (not mirrored). */
 export const middle: SweepDef[] = [
   ...pelvisBlocks(),
@@ -405,7 +460,7 @@ export const ARM_MUSCLES = new Set([
   'extensors',
   'ridge',
 ])
-const FROM_ARM: Record<string, string> = { hum: 'armL', fa: 'foreL', rad: 'radL', hand: 'handL' }
+const FROM_ARM: Record<string, string> = { hum: 'armL', elb: 'elbL', fa: 'foreL', rad: 'radL', hand: 'handL' }
 const fromArm = (pt: PathPoint): PathPoint => {
   const base = pt.f.replace(/@.*/, '')
   if (base === 'sh') return { ...pt, f: 'scapL', p: [pt.p[0] + SHOULDER[0], pt.p[1] + SHOULDER[1], pt.p[2] + SHOULDER[2]] }
@@ -470,14 +525,9 @@ export const leftBody: SweepDef[] = [
     id: 'pec',
     group: 'pecs',
     kind: 'muscle',
-    section: 'sheet',
-    path: [
-      P('ribs', 0.1, 4.26, 0.98, 0.64, 0.12, { n: [0, 0.1, 1], curl: 0.6 }),
-      P('ribs', 0.72, 4.26, 1.06, 0.68, 0.28, { n: [0.12, 0.04, 1], curl: 1.0 }),
-      P('ribs', 1.3, 4.5, 0.86, 0.38, 0.3, { n: [0.55, 0.05, 0.83], curl: 0.8 }),
-      P('armL', 0.12, -0.55, 0.18, 0.16, 0.12, { n: [0.3, 0, 0.95] }),
-    ],
-    label: 1,
+    // a fan from the collarbone and breastbone into the arm; see `pectoralis`
+    path: [],
+    skin: pectoralis(),
   },
   {
     id: 'scm',
@@ -518,15 +568,37 @@ export const leftBody: SweepDef[] = [
     skin: latissimus(),
   },
   {
+    // infraspinatus and teres minor: the blade below its ridge, from its inner edge, -> the back of the arm's head
     id: 'scap-muscles',
     group: 'scap',
     kind: 'muscle',
     path: [
-      P('scapL', 0.95, 4.1, -1.0, 0.3, 0.1, { n: [0.2, 0, -1] }),
+      P('scapL', 0.84, 4.08, -1.0, 0.3, 0.09, { n: [0.15, 0, -1] }),
       P('scapL', 1.45, 4.25, -0.75, 0.32, 0.14, { n: [0.5, 0, -0.87] }),
       P('armL', 0, -0.35, -0.25, 0.12, 0.08, { n: [0.3, 0, -0.95] }),
     ],
     label: 1,
+  },
+  {
+    // teres major: the blade's lower corner -> the front of the arm, just above the lat,
+    // which wraps round it; together they make the back fold of the armpit
+    id: 'teres-major',
+    group: 'teres',
+    kind: 'muscle',
+    path: [
+      P('scapL', 0.9, 3.58, -1.0, 0.12, 0.07, { n: [0.15, 0, -1] }),
+      P('scapL', 1.32, 3.92, -0.86, 0.13, 0.13, { n: [0.65, 0, -0.76] }),
+      P('armL', -0.12, -0.42, -0.12, 0.08, 0.05, { n: [-0.5, 0, -0.85] }),
+    ],
+    label: 1,
+  },
+  {
+    id: 'rhomboids',
+    group: 'rhomboids',
+    kind: 'muscle',
+    // a thin sheet under the trapezius, spine -> inner edge of the blade; see `rhomboids`
+    path: [],
+    skin: rhomboids(),
   },
   {
     id: 'trap-upper',
@@ -573,7 +645,7 @@ export const leftBody: SweepDef[] = [
 /** The left half. */
 const left: SweepDef[] = [...leftBody, ...wholeArm]
 
-const toRight = (f: string) => f.replace(/^(clav|scap|sh|hum|arm|fore|rad|hand)L/, '$1R')
+const toRight = (f: string) => f.replace(/^(clav|scap|sh|hum|arm|elb|fore|rad|hand)L/, '$1R')
 
 const mirror = (def: SweepDef): SweepDef => ({
   ...def,
@@ -657,7 +729,7 @@ export function feminize(def: SweepDef): SweepDef {
       ...def,
       skin: {
         ...def.skin,
-        rows: def.skin.rows.map((row) => row.map((pt) => ({ ...pt, p: squeeze(pt.f, pt.p), h: pt.h * 0.72 }))),
+        rows: def.skin.rows.map((row) => row.map((pt) => ({ ...pt, p: squeeze(pt.f, pt.p), h: pt.h * (def.group === 'pecs' ? 0.55 : 0.72) }))),
       },
     }
   }
@@ -743,8 +815,8 @@ export const torsoGroups: GroupDef[] = [
     name: 'Chest',
     color: '#ef86b4',
     real: 'Pectoralis major',
-    where: 'Collarbone + breastbone → front of the upper arm, tucked under the deltoid.',
-    shape: 'A thick, slightly squashed box whose outer corner is pulled out to the arm, like a fan.',
+    where: 'Inner half of the collarbone + the whole breastbone → front of the upper arm, tucked under the deltoid.',
+    shape: 'A fan: a long origin gathering into a short tendon on the arm. Its lower edge climbs from the bottom of the breastbone to the armpit and rolls into the front fold of the armpit.',
     move: 'It belongs to the rib cage, so it tilts and turns with the ribs - never with the hips.',
   },
   {
@@ -814,10 +886,28 @@ export const torsoGroups: GroupDef[] = [
     id: 'scap',
     name: 'Shoulder blade',
     color: '#6fb8ec',
-    real: 'Infraspinatus + teres major / minor',
-    where: 'Shoulder blade → top of the upper arm.',
-    shape: 'A chunky block filling the gap between trapezius, deltoid and lats.',
-    move: 'Marks where the shoulder blade is. Its lower edge sits on top of the lats.',
+    real: 'Infraspinatus + teres minor',
+    where: 'Shoulder blade, below its ridge → back of the top of the upper arm.',
+    shape: 'A chunky block filling the blade below its ridge, between trapezius, deltoid and teres major.',
+    move: 'Marks where the shoulder blade is, and turns with it as the arm goes up.',
+  },
+  {
+    id: 'teres',
+    name: 'Teres major',
+    color: '#5ec4c4',
+    real: 'Teres major',
+    where: 'Lower corner of the shoulder blade → front of the upper arm, just above the lat.',
+    shape: 'A thick round strap. With the lat wrapped round it, it makes the back fold of the armpit.',
+    move: 'Raise the arm and it stretches out from the blade\'s lower tip, the lat sliding along under it.',
+  },
+  {
+    id: 'rhomboids',
+    name: 'Rhomboids',
+    color: '#f2a07b',
+    real: 'Rhomboid major + minor',
+    where: 'Spine (C7 to T5) → inner edge of the shoulder blade.',
+    shape: 'A thin flat sheet, mostly hidden under the trapezius. It shows in the little gap between the trapezius, the lat and the blade.',
+    move: 'It pulls the blades together and down. Raise the arms and it stretches as the blades swing out.',
   },
   {
     id: 'erectors',
@@ -903,10 +993,12 @@ const forearmAt = (carry: number) => mul(translate(0, ELBOW_Y, 0), rotZ(carry))
  * the arm; mirrored for the right side. The fingers keep the hand lesson's relaxed pose.
  */
 function armFrame(name: string, get: (n: string) => Matrix4, carry: number): Matrix4 | null {
-  const m = /^(fore|rad|hand)([LR])(?:\/(.+))?$/.exec(name)
+  const m = /^(elb|fore|rad|hand)([LR])(?:\/(.+))?$/.exec(name)
   if (!m) return null
   const side = m[2]
   const fix = (t: Matrix4) => (side === 'L' ? t : mul(FLIP, t, FLIP))
+  // the torso's elbow is straight: the half-way frame only carries half the carrying angle
+  if (m[1] === 'elb') return mul(get(`arm${side}`), fix(elbowHalf(0, carry)))
   const fore = mul(get(`arm${side}`), fix(forearmAt(carry)))
   if (m[1] !== 'hand') return fore
   const hand = mul(fore, fix(translate(...WRIST)))
@@ -977,7 +1069,7 @@ const SIDES: LessonDef['sides'] = ['Front', 'Left side', 'Back', 'Right side']
  * and each names the other, so the app swaps them as the model is turned.
  */
 const FRONT_MUSCLES = ['breast', 'pecs', 'delts', 'abs', 'obliques', 'serratus', 'neck', 'traps', 'biceps', 'brachialis', 'flexors', 'ridge']
-const BACK_MUSCLES = ['traps', 'delts', 'scap', 'lats', 'erectors', 'obliques', 'triceps', 'extensors']
+const BACK_MUSCLES = ['traps', 'delts', 'scap', 'teres', 'rhomboids', 'lats', 'erectors', 'obliques', 'triceps', 'extensors']
 const firstThen = (first: string[], rest: string[]) => [...first, ...rest.filter((id) => !first.includes(id))]
 
 export const torsoLessons: LessonDef[] = [
