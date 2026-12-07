@@ -2,7 +2,6 @@ import { Matrix4, Quaternion, Vector3 } from 'three'
 import {
   DEG,
   P,
-  arc,
   makeFrames,
   mirrorPoint,
   mirrorSkin,
@@ -22,7 +21,7 @@ import { relaxedHand } from './hand'
 import { handBones } from './handBones'
 import { CARRY_FEMALE, LUMBAR, RIBS_X, RIBS_Z, WAIST_X, toFemalePelvis } from './female'
 import { FEMALE_TOP_Y, femalePelvisSolid, pelvisBlocks } from './pelvis'
-import { SHOULDER, cervicalSolids, clavicleSolid, lumbarSolids, ribCageSolid, scapulaSolid } from './torsoBones'
+import { SHOULDER, cervicalSolids, clavicleSolid, lumbarSolids, onCage, ribCageSolid, scapulaSolid } from './torsoBones'
 
 /*
  * Torso, facing +Z.   +X = the figure's left   +Y = up
@@ -183,6 +182,182 @@ function flank(trunk: Trunk, rimY = 1): SkinDef {
   }
 }
 
+/*
+ * Trapezius, built the way sculptors block it in: two pieces a side.
+ *
+ *   upper   the neck and shoulder slope: from the skull and the back of the neck to the
+ *           outer third of the collarbone and the shoulder tip (acromion). Thick, and seen
+ *           from the front as the slope from neck to shoulder.
+ *   lower   the kite's half: from the spine (C7 down to T12) across and up to the ridge of
+ *           the shoulder blade, its lower fibres gathering onto the ridge's root. Thin.
+ *
+ * The two meet along a line from the base of the neck (C7) to the shoulder tip. Between
+ * the left and right halves, around C7, the muscle gives way to a flat diamond of tendon
+ * (see `TRAP_DIAMOND`).
+ * Each row of a grid is one band of fibres, from where it ends on the shoulder (left) to
+ * where it starts on the spine (right). The shoulder ends ride the collarbone and the
+ * blade, so shrugging and raising the arms bunch the neck slope up.
+ */
+const T = (f: string, x: number, y: number, z: number, h: number): SkinPoint => ({ f, p: [x, y, z], h })
+/** The line the two pieces share: base of the neck (beside C7) out to the back of the shoulder tip. */
+const TRAP_SPLIT: SkinPoint[] = [
+  T('scapL', 1.78, 5.0, -0.46, 0.05),
+  T('scapL', 1.42, 5.0, -0.84, 0.08),
+  T('ribs', 1.0, 5.04, -0.98, 0.1),
+  T('ribs', 0.56, 5.14, -1.02, 0.09),
+  // the side corner of the tendon diamond
+  T('ribs', 0.19, 5.24, -1.0, 0.06),
+]
+function trapeziusUpper(): SkinDef {
+  return {
+    rows: [
+      // the front edge: outer third of the collarbone up the side of the neck to the skull
+      [T('clavL', 1.3, 5.15, 0.3, 0.05), T('clavL', 1.02, 5.3, 0.1, 0.12), T('ribs', 0.74, 5.5, -0.1, 0.17), T('ribs', 0.54, 5.82, -0.26, 0.15), T('ribs', 0.34, 6.12, -0.36, 0.08)],
+      [T('clavL', 1.68, 5.13, 0.0, 0.06), T('clavL', 1.3, 5.32, -0.24, 0.16), T('ribs', 0.84, 5.54, -0.44, 0.2), T('ribs', 0.44, 5.84, -0.57, 0.15), T('ribs', 0.0, 6.08, -0.6, 0.07)],
+      // down the back of the neck to the top of the diamond
+      [T('scapL', 1.86, 5.07, -0.24, 0.05), T('scapL', 1.44, 5.2, -0.52, 0.14), T('ribs', 0.92, 5.36, -0.72, 0.16), T('ribs', 0.46, 5.54, -0.8, 0.13), T('ribs', 0.02, 5.74, -0.8, 0.08)],
+      TRAP_SPLIT,
+    ],
+    // where the neck turns down into the shoulder slope
+    lines: [2],
+    rings: [],
+    round: 0.4,
+    label: [1, 2],
+  }
+}
+function trapeziusLower(): SkinDef {
+  return {
+    rows: [
+      TRAP_SPLIT,
+      // the middle fibres: the top chest vertebrae straight across to the ridge
+      [T('scapL', 1.46, 4.88, -0.84, 0.04), T('scapL', 1.16, 4.79, -1.02, 0.06), T('ribs', 0.78, 4.68, -1.1, 0.07), T('ribs', 0.4, 4.6, -1.12, 0.06), T('ribs', 0.0, 4.6, -1.1, 0.05)],
+      // the lower fibres climb to the root of the ridge: the kite's long tail
+      [T('scapL', 0.98, 4.62, -1.06, 0.04), T('scapL', 0.86, 4.4, -1.1, 0.05), T('ribs', 0.62, 4.06, -1.13, 0.05), T('ribs', 0.34, 3.74, -1.15, 0.05), T('ribs', 0.0, 3.5, -1.14, 0.04)],
+      // its bottom edge: from the root of the ridge down to T12, over the top of the lats
+      [T('scapL', 0.8, 4.48, -1.07, 0.03), T('scapL', 0.7, 4.12, -1.11, 0.035), T('ribs', 0.52, 3.6, -1.15, 0.035), T('ribs', 0.28, 3.02, -1.14, 0.035), T('ribs', 0.0, 2.52, -1.13, 0.03)],
+    ],
+    lines: [2],
+    // between the middle and the lower fibres
+    rings: [1],
+    round: 0.35,
+    label: [1, 2],
+  }
+}
+/** The flat diamond of tendon round C7, between the left and right upper pieces (on the midline). */
+const TRAP_DIAMOND: SweepDef = {
+  id: 'trap-tendon',
+  group: 'traps',
+  kind: 'tendon',
+  section: 'sheet',
+  path: [
+    P('ribs', 0, 5.8, -0.76, 0.01, 0.02, { n: BACK }),
+    P('ribs', 0, 5.52, -0.88, 0.12, 0.035, { n: BACK }),
+    P('ribs', 0, 5.24, -0.96, 0.2, 0.035, { n: BACK }),
+    P('ribs', 0, 4.94, -1.04, 0.12, 0.035, { n: BACK }),
+    P('ribs', 0, 4.64, -1.07, 0.01, 0.02, { n: BACK }),
+  ],
+}
+
+/*
+ * Serratus anterior: from the outer faces of the upper eight or nine ribs it runs back
+ * round the cage, under the shoulder blade, to the blade's inner edge. What you see is
+ * the front end: a fan of finger slips on the side of the ribs, below the armpit,
+ * coming out from under the front edge of the lat (which it pushes outward from beneath).
+ * The fingers point forward and DOWN; each tip sits on its own rib, so the tips step
+ * down and forward along a curve, and the lower ones dovetail with the obliques.
+ */
+/** A skin point on the rib cage: height y, `deg` forward of straight out to the side, `h` thick (on top of the ribs). */
+function onRibs(y: number, deg: number, h: number): SkinPoint {
+  return { f: 'ribs', p: onCage(y, (90 + deg) * DEG, -h), h }
+}
+/**
+ * The fingers, top to bottom: height of the tip, how far forward it reaches (degrees),
+ * and how much higher its root is, under the lat - the lower fingers slope more steeply.
+ */
+const SERRATUS_FINGERS: [number, number, number][] = [
+  [4.14, 22, 0.3],
+  [3.88, 30, 0.38],
+  [3.62, 37, 0.45],
+  [3.36, 43, 0.52],
+  [3.1, 48, 0.58],
+]
+/*
+ * One flat pad on the side of the ribs. Its rows alternate tip / notch, so the front
+ * edge is the row of fingers, and the ink lines run along the notches between them.
+ * Each row is one finger's line: down and forward from under the lat to its tip.
+ * Columns run front to back (to the right, seen from outside).
+ */
+function serratus(): SkinDef {
+  const row = (y: number, front: number, slant: number, h: number): SkinPoint[] => [
+    onRibs(y, front, h * 0.75),
+    onRibs(y + slant * 0.33, front * 0.64, h),
+    onRibs(y + slant * 0.67, front * 0.28, h),
+    onRibs(y + slant, -8, h * 0.6),
+  ]
+  // the top slips, up in the armpit under the chest muscle
+  const rows: SkinPoint[][] = [row(4.66, 4, 0.12, 0.035), row(4.4, 12, 0.22, 0.05)]
+  const rings: number[] = []
+  SERRATUS_FINGERS.forEach(([y, deg, slant], i) => {
+    rows.push(row(y, deg, slant, 0.08))
+    const next = SERRATUS_FINGERS[i + 1]
+    // the notch: halfway down to the next tip, set well back between the two fingers
+    if (next) {
+      rings.push(rows.length)
+      rows.push(row((y + next[0]) / 2, (deg + next[1]) / 2 - 11, (slant + next[2]) / 2, 0.065))
+    }
+  })
+  // under the last finger, tucked in above the obliques
+  rows.push(row(2.94, 30, 0.5, 0.035))
+  return { rows, rings, round: 0.6, label: [4, 1] }
+}
+
+/*
+ * Latissimus dorsi: the broadest muscle of the back. One fan-shaped sheet from a long
+ * origin - the spine from T7 down to T12, then the lumbar fascia beside the spine
+ * columns, then the back of the hip crest - whose fibres all converge on the armpit,
+ * where they roll into the back fold of the armpit and end on the front of the arm bone.
+ *   - its top edge runs almost level from T7 out across the lower tip of the shoulder
+ *     blade (holding the tip down), then turns up into the armpit;
+ *   - its outer edge climbs the side of the waist from the hip crest to the armpit,
+ *     which gives the back its V;
+ *   - its upper inner corner slides under the lower trapezius.
+ * Each row of the grid is one band of fibres, from the arm (left) to where it starts
+ * (right); rows run from the top edge down to the outer edge.
+ */
+/** A lat point on the trunk: the frame follows the waist by height, like the obliques. */
+function onWaist(x: number, y: number, z: number, h: number): SkinPoint {
+  const k = Math.round(Math.min(1, Math.max(0, (y - 1.2) / (3.05 - 1.2))) * 100) / 100
+  return { f: k === 0 ? 'pelvis' : k === 1 ? 'ribs' : `w@${k}`, p: [x, y, z], h }
+}
+/**
+ * A point of the back fold of the armpit (or over the blade's lower tip). It rides the
+ * shoulder blade, whose tip swings out round the ribs as the arm goes up - so the fold
+ * climbs the side wall with it instead of flaring out in the air.
+ */
+const onFold = (x: number, y: number, z: number, h: number): SkinPoint => ({ f: 'scapL', p: [x, y, z], h })
+const onArm = (x: number, y: number, z: number, h: number): SkinPoint => ({ f: 'armL', p: [x, y, z], h })
+function latissimus(): SkinDef {
+  return {
+    rows: [
+      // the top edge: from T7, level across the tip of the shoulder blade, up into the armpit
+      [onArm(-0.16, -0.5, -0.12, 0.06), onFold(1.4, 4.04, -0.86, 0.18), onFold(0.98, 3.56, -1.04, 0.06), onWaist(0.48, 3.52, -1.08, 0.04), onWaist(0.0, 3.56, -1.1, 0.025)],
+      [onArm(-0.17, -0.56, -0.07, 0.06), onFold(1.55, 3.9, -0.72, 0.22), onWaist(1.06, 3.32, -0.98, 0.09), onWaist(0.52, 3.08, -1.08, 0.05), onWaist(0.0, 2.98, -1.1, 0.025)],
+      // from T12, then from the fascia just beside the spine columns
+      [onArm(-0.17, -0.62, -0.02, 0.06), onFold(1.66, 3.72, -0.56, 0.24), onWaist(1.06, 3.08, -0.9, 0.1), onWaist(0.62, 2.68, -1.04, 0.06), onWaist(0.06, 2.45, -1.09, 0.03)],
+      [onArm(-0.17, -0.67, 0.03, 0.06), onFold(1.74, 3.66, -0.44, 0.24), onWaist(1.19, 2.78, -0.81, 0.1), onWaist(0.94, 2.25, -0.87, 0.06), onWaist(0.6, 1.88, -1.06, 0.03)],
+      // from the back of the hip crest
+      [onArm(-0.16, -0.72, 0.07, 0.06), onFold(1.77, 3.64, -0.36, 0.22), onWaist(1.32, 2.65, -0.63, 0.1), onWaist(1.13, 2.02, -0.7, 0.06), onWaist(0.94, 1.48, -0.88, 0.03)],
+      // the outer edge, up the side of the waist
+      [onArm(-0.15, -0.76, 0.11, 0.06), onFold(1.8, 3.6, -0.24, 0.2), onWaist(1.42, 2.65, -0.42, 0.1), onWaist(1.26, 2.05, -0.49, 0.06), onWaist(1.29, 1.5, -0.63, 0.03)],
+    ],
+    // where the sheet on the back turns into the fold of the armpit
+    lines: [1.6],
+    rings: [2, 4],
+    round: 0.45,
+    label: [2, 2],
+  }
+}
+
 /** Things that sit on the midline (not mirrored). */
 export const middle: SweepDef[] = [
   ...pelvisBlocks(),
@@ -207,6 +382,8 @@ export const middle: SweepDef[] = [
       P('ribs', 0, 7.88, -0.02, 0.26, 0.34, { n: FRONT }),
     ],
   },
+  // the tendon diamond between the two trapezius muscles, round C7
+  TRAP_DIAMOND,
 
 ]
 
@@ -285,14 +462,9 @@ export const leftBody: SweepDef[] = [
     id: 'serratus',
     group: 'serratus',
     kind: 'muscle',
-    section: 'sheet',
-    seg: 2,
-    path: [
-      arc('ribs', 3.95, 0.3, 0.02, 1.12, -8, 26, 0.08),
-      arc('ribs', 3.5, 0.36, 0.02, 1.06, 2, 42, 0.11),
-      arc('ribs', 3.05, 0.38, 0.0, 1.0, 22, 52, 0.08),
-    ],
-    label: 1,
+    // a saw-tooth row of finger slips on the side of the ribs; see `serratus`
+    path: [],
+    skin: serratus(),
   },
   {
     id: 'pec',
@@ -341,16 +513,9 @@ export const leftBody: SweepDef[] = [
     id: 'lat',
     group: 'lats',
     kind: 'muscle',
-    section: 'sheet',
-    path: [
-      // narrow at the small of the back, so the two lats make a V
-      P('w@0.3', 0.36, 1.7, -0.97, 0.45, 0.05, { n: BACK }),
-      P('w@0.6', 0.76, 2.3, -0.98, 0.62, 0.1, { n: [0.3, 0, -0.95] }),
-      P('ribs', 1.16, 3.0, -0.86, 0.66, 0.18, { n: [0.55, 0, -0.84], curl: 0.7 }),
-      P('ribs', 1.5, 3.75, -0.45, 0.42, 0.28, { n: [0.85, 0, -0.53], curl: 0.7 }),
-      P('armL', -0.1, -0.6, 0, 0.12, 0.07, { n: [-0.7, 0, -0.7] }),
-    ],
-    label: 2,
+    // one fan from the spine, the lumbar fascia and the hip crest into the armpit; see `latissimus`
+    path: [],
+    skin: latissimus(),
   },
   {
     id: 'scap-muscles',
@@ -364,30 +529,21 @@ export const leftBody: SweepDef[] = [
     label: 1,
   },
   {
-    id: 'trap-lower',
-    group: 'traps',
-    kind: 'muscle',
-    section: 'sheet',
-    path: [
-      // the kite's bottom tip reaches the last rib (T12), overlapping the top of the lats
-      P('ribs', 0.06, 3.7, -1.04, 1.32, 0.07, { n: BACK }),
-      P('ribs', 0.7, 4.35, -1.02, 0.7, 0.12, { n: [0.1, 0, -1] }),
-      P('scapL', 1.4, 4.75, -0.7, 0.3, 0.12, { n: [0.3, 0.4, -0.87] }),
-      P('scapL', 1.9, 4.95, -0.3, 0.1, 0.06, { n: [0.4, 0.7, -0.6] }),
-    ],
-    label: 1,
-  },
-  {
     id: 'trap-upper',
     group: 'traps',
     kind: 'muscle',
-    path: [
-      P('ribs', 0.14, 6.1, -0.42, 0.18, 0.08, { n: [0.2, 0, -1] }),
-      // arms overhead shrug the shoulders: the slope bunches up, wider and thicker
-      P('ribs', 0.42, 5.58, -0.52, 0.32, 0.18, { n: [0.2, 0.5, -0.85], ...armsUp([0.42, 5.5, -0.56], 0.46, 0.26) }),
-      P('clavL', 1.12, 5.16, -0.42, 0.38, 0.2, { n: [0, 0.9, -0.44], ...armsUp([1.12, 5.12, -0.44], 0.46, 0.26) }),
-      P('clavL', 1.88, 5.04, -0.12, 0.14, 0.08, { n: [0.2, 0.95, -0.2] }),
-    ],
+    bulge: 0.4,
+    // the neck and shoulder slope; see `trapeziusUpper`
+    path: [],
+    skin: trapeziusUpper(),
+  },
+  {
+    id: 'trap-lower',
+    group: 'traps',
+    kind: 'muscle',
+    // the kite's half, from the base of the neck down to T12; see `trapeziusLower`
+    path: [],
+    skin: trapeziusLower(),
   },
 
   // ───────────── shoulder cap ─────────────
@@ -487,6 +643,24 @@ export function feminize(def: SweepDef): SweepDef {
     return k ? { ...def, solid: { ...def.solid, scale: k } } : def
   }
   const soft = def.kind === 'muscle' || def.kind === 'tendon'
+  if (def.skin) {
+    // a pad on the trunk: each point narrowed with the part it rides, and thinner. Points on
+    // the arm (the lat's end) are in the arm's own space and stay as they are.
+    const squeeze = (f: string, p: Vec3): Vec3 => {
+      const base = f.split('@')[0]
+      if (base === 'pelvis') return toFemalePelvis(p)
+      if (base === 'w') return [p[0] * WAIST_X, p[1], p[2] * 0.9]
+      if (base === 'ribs' || base === 'clavL' || base === 'scapL') return [p[0] * (p[1] > 5.4 ? 0.93 : RIBS_X), p[1], p[2] * RIBS_Z]
+      return p
+    }
+    return {
+      ...def,
+      skin: {
+        ...def.skin,
+        rows: def.skin.rows.map((row) => row.map((pt) => ({ ...pt, p: squeeze(pt.f, pt.p), h: pt.h * 0.72 }))),
+      },
+    }
+  }
   return {
     ...def,
     path: def.path.map((pt) => {
@@ -605,9 +779,9 @@ export const torsoGroups: GroupDef[] = [
     name: 'Serratus',
     color: '#f0719f',
     real: 'Serratus anterior',
-    where: 'Side of the ribs, under the armpit, between chest and lats.',
-    shape: 'A row of little finger shapes pointing forward and down, like a zipper against the obliques.',
-    move: 'Mostly hidden by the arm - you see it when the arm lifts.',
+    where: 'Side of the upper eight or nine ribs, under the armpit → round the ribs, under the shoulder blade, to its inner edge.',
+    shape: 'A fan of finger slips coming out from under the lat, each pointing forward and down to its own rib; the tips step down and forward. The lower ones dovetail with the obliques.',
+    move: 'It holds the shoulder blade to the ribs and swings it round so the arm can go overhead. Mostly hidden by the arm - lift the arm to see it.',
   },
   {
     id: 'neck',
@@ -622,18 +796,18 @@ export const torsoGroups: GroupDef[] = [
     id: 'traps',
     name: 'Trapezius',
     color: '#a2a9f2',
-    real: 'Trapezius (upper + middle / lower)',
-    where: 'Skull and spine → shoulder blade and outer collarbone.',
-    shape: 'A kite on the upper back, plus two sloping wedges from neck to shoulder that you also see from the front.',
-    move: 'The kite stays glued to the rib cage. Its bottom tip points at the middle of the back.',
+    real: 'Trapezius (upper, middle and lower fibres)',
+    where: 'Skull and the spine down to the last rib vertebra (T12) → outer collarbone, shoulder tip and the ridge of the shoulder blade.',
+    shape: 'Two pieces a side. The upper one is the thick slope from the neck to the shoulder (you also see it from the front); the lower one is half of the thin kite on the back. Between the two sides, at the base of the neck, sits a flat diamond of tendon.',
+    move: 'Shrug or raise the arms: the neck slope bunches up and the outer corners ride up with the shoulder blades. The bottom tip stays on the spine, at the bottom of the rib cage.',
   },
   {
     id: 'lats',
     name: 'Lats',
     color: '#7fd9a4',
     real: 'Latissimus dorsi',
-    where: 'Lower spine and hip rim → sweeps up into the armpit, onto the arm.',
-    shape: 'A big triangle sheet: wide and thin at the bottom, narrow and thick at the armpit.',
+    where: 'Spine from the middle of the back (T7) down, the lower-back fascia and the back of the hip crest → into the armpit, onto the front of the arm bone.',
+    shape: 'A huge fan, thin on the back and thick in the armpit. Its top edge runs level across the lower tip of the shoulder blade, under the trapezius; its outer edge climbs the waist to the armpit and makes the V of the back.',
     move: 'It links hips to arm, so it stretches on the outside of a side bend and twists like a towel.',
   },
   {
