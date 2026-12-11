@@ -147,10 +147,6 @@
         border: 2px solid var(--ink);
         background: var(--c);
       }
-      /* A finished item: its box gets a tick. */
-      .card li.done::before {
-        background: var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpolyline points='2.6,6.3 5,8.6 9.4,3.6' fill='none' stroke='%231f2a5c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat;
-      }
       .chips { margin-top: auto; padding-top: 16px; display: flex; flex-wrap: wrap; gap: 7px; }
       .chips span {
         font-size: 13.5px; font-weight: 800;
@@ -179,7 +175,7 @@
     <script>
       /*
        * The roadmap. Each card is a real feature we plan to build. It is a list, not steps: no numbers, no order.
-       * Every string has an English and a Chinese version: { en, zh }. Add done: true to a plan's item once it ships.
+       * Every string has an English and a Chinese version: { en, zh }.
        */
       const ROADMAP = {
         kicker: { en: 'Block Anatomy', zh: 'Block Anatomy 方块解剖' },
@@ -220,6 +216,7 @@
                     zh: '对立式平衡 · 思想者 · 掷铁饼者 · 投矛者 · 双肱二头肌',
                   },
                 },
+                { en: 'Full female figure', zh: '女性全身人体' },
                 { en: 'Left or right · male or female', zh: '左或右 · 男或女' },
               ],
             },
@@ -267,20 +264,6 @@
             items: [
               { en: 'Skull, jaw and face as clear blocks', zh: '颅骨、下颌和面部各自成块' },
               { en: 'Draw the head from any angle', zh: '从任何角度练习画头' },
-            ],
-          },
-          {
-            color: 'var(--blue)',
-            icon: '🚺',
-            title: { en: 'The female body', zh: '女性身体' },
-            text: {
-              en: 'Her own bones and muscles, not the male body reshaped.',
-              zh: '女性自己的骨骼和肌肉，而不是把男性身体改一改。',
-            },
-            items: [
-              { en: 'Female bones: wider pelvis, smaller rib cage', zh: '女性骨骼：更宽的骨盆，更小的胸廓', done: true },
-              { en: 'Female muscle blocks on every part', zh: '每个部位都有女性肌肉块', done: true },
-              { en: 'A full-body female figure with the same poses', zh: '全身女性人体，同样的姿势', done: true },
             ],
           },
           {
@@ -339,7 +322,7 @@
             <div class="body">
               <h3><span class="icon">${s.icon}</span>${tx(s.title)}</h3>
               <p>${tx(s.text)}</p>
-              ${s.items ? `<ul>${s.items.map((x) => `<li${x.done ? ' class="done"' : ''}>${tx(x)}</li>`).join('')}</ul>` : ''}
+              ${s.items ? `<ul>${s.items.map((x) => `<li>${tx(x)}</li>`).join('')}</ul>` : ''}
               ${s.chips ? `<div class="chips">${s.chips.map((x) => `<span>${tx(x)}</span>`).join('')}</div>` : ''}
               ${s.note ? `<div class="note">${tx(s.note)}</div>` : ''}
             </div>
